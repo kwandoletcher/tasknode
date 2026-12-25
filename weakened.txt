@@ -1,0 +1,12 @@
+unchanged copy: passes
+the transaction data is not hashed: caught, 1 tests fail
+the signed hash is not compared: caught, 7 tests fail
+receipt IDs are left out of the signed hash: caught, 8 tests fail
+FastPay records are left out of the signed hash: caught, 6 tests fail
+FastPay fields keep the reply order: caught, 6 tests fail
+unknown FastPay fields are ignored: caught, 1 tests fail
+rounded FastPay numbers are compared: caught, 1 tests fail
+FastPay receipts are counted as transactions: caught, 1 tests fail
+receipts are matched by position: caught, 2 tests fail
+a reading missing from the receipts is shown: caught, 1 tests fail
+10 weakened copies, 0 surprises
