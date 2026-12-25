@@ -1,0 +1,105 @@
+name: proof-pages
+on:
+  push:
+    branches: ['ci/navcoin-proof-pages*']
+permissions:
+  contents: read
+env:
+  BASE: ef3f704bb6ad240adb9949bdcb0deae1ea446a52
+  L1: 81ce9a9fa9952f2d2982a76c1c32ec8e435fbb35
+  CARGO_PROFILE_RELEASE_LTO: "off"
+  CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
+  CARGO_PROFILE_RELEASE_DEBUG: "0"
+jobs:
+  proof:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Upstream main beside the fix
+        run: mkdir logs && git worktree add --quiet --detach ../base "$BASE" && ln -s "$PWD/node_modules" ../base/node_modules
+      - name: Build Post Fiat's node from postfiatl1v2 main
+        run: |
+          git clone --quiet --filter=blob:none https://github.com/postfiatorg/postfiatl1v2 ../l1 && cd ../l1 && git checkout --quiet "$L1"
+          CI="$GITHUB_WORKSPACE/.github/proof-pages"
+          cp "$CI/nav_vectors.rs" crates/node/examples/
+          # The live chain predates this activation; its readings carry none of the fields it asks for.
+          sed -i 's/^    g.atomic_swap_activation_height = Some(1);$/&\n    g.nav_authentication_height = None;/' crates/node/examples/validator_profile_network.rs
+          python3 "$CI/nav_rehearsal.py" scripts/devnet-validator-profile-check scripts/nav-rehearsal
+          git diff --stat
+          rustup toolchain install 1.95.0 --profile minimal
+          cargo +1.95.0 build --quiet --release --locked -p postfiat-node -p postfiat-rpc-sdk --features postfiat-node/new-devnet-accounts,postfiat-rpc-sdk/new-devnet-accounts \
+            --bin postfiat-node --bin postfiat-root-account --example validator_profile_network --example nav_vectors
+      - name: Six validators finalize a coin's price reading, with a FastPay payment in the same block
+        run: |
+          set -o pipefail
+          cd ../l1 && mkdir ../work && target/release/examples/validator_profile_network ../fixture
+          python3 -B scripts/nav-rehearsal --rehearse --binary target/release/postfiat-node --root-wallet target/release/postfiat-root-account \
+            --fixture-dir ../fixture --work-dir ../work | tee "$GITHUB_WORKSPACE/logs/rehearsal.txt"
+      - name: Open its proof page on unmodified main, then with the fix, then with the record altered
+        run: |
+          set -o pipefail
+          run="$(ls -d "$PWD"/../work/vote-profile-*)"
+          nohup ../l1/target/release/postfiat-node rpc-serve --unsafe-devnet-json-storage --data-dir "$run/node-1" --bind-host 127.0.0.1 --port 39655 --max-requests 1000 > ../rpc.log 2>&1 &
+          timeout 30 bash -c 'until (echo > /dev/tcp/127.0.0.1/39655) 2>/dev/null; do sleep 0.2; done'
+          node .github/proof-pages/ids.mjs pages | tee logs/live-pages.txt
+          node .github/proof-pages/open_page.mjs "$PWD/../base" 39655 "$run/nav-coin.json" | tee logs/main.txt
+          grep -qx 'the record as signed: HTTP 502, Archive payload hash does not match the committed block' logs/main.txt
+          node .github/proof-pages/open_page.mjs "$PWD" 39655 "$run/nav-coin.json" | tee logs/fix.txt
+          grep -q '^the record as signed: HTTP 200, verified true, net assets 423500, submit block 7, finalize block 8$' logs/fix.txt
+          test "$(grep -c 'changed.*: HTTP 502\|removed: HTTP 502' logs/fix.txt)" -eq 4
+      - name: The wallet's page in a browser, on main and with the fix
+        run: |
+          set -o pipefail
+          mkdir ../pw && (cd ../pw && npm init -y > /dev/null && npm install --silent playwright@1.61.0 && npx playwright install --with-deps chromium > /dev/null)
+          export PLAYWRIGHT_MODULE="file://$(realpath ../pw)/node_modules/playwright/index.mjs"
+          coin="$(ls "$PWD"/../work/vote-profile-*/nav-coin.json)"
+          node .github/proof-pages/render_page.mjs "$(realpath ../base)" 39655 "$coin" "$PWD/logs/page-main.png" | tee logs/page-main.txt
+          node .github/proof-pages/render_page.mjs "$PWD" 39655 "$coin" "$PWD/logs/page-fix.png" | tee logs/page-fix.txt
+          grep -q '^Live data could not be read' logs/page-main.txt && grep -q 'Accepted submit and finalize receipts' logs/page-fix.txt
+      - name: Transaction IDs and signed hashes match the node's own code, and the live B24 and BMNRC transactions
+        run: |
+          set -o pipefail
+          genesis=../fixture/genesis.json
+          node .github/proof-pages/ids.mjs input > ../vectors.json
+          ../l1/target/release/examples/nav_vectors "$genesis" ../vectors.json | tee logs/node-ids.txt
+          node .github/proof-pages/ids.mjs compare logs/node-ids.txt | tee logs/ids.txt
+          node .github/proof-pages/ids.mjs live | tee -a logs/ids.txt
+      - name: Tests of the page, and of 10 copies with one check removed each
+        run: |
+          set -o pipefail
+          node --test --test-reporter=spec server/l1/profile/profile.test.mjs server/l1/profile/signed-block.test.mjs | tee logs/unit.txt
+          node .github/proof-pages/weakened.mjs | tee logs/weakened.txt
+      - name: Write the proof
+        run: node .github/proof-pages/proof.mjs logs RAW_PROOF.md && cp RAW_PROOF.md logs/ && cat RAW_PROOF.md
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
+        with:
+          name: proof
+          path: logs
+  # Commit the proof to a branch of this fork, so that it opens without signing in.
+  publish:
+    needs: [proof]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5.0.0
+        with:
+          name: proof
+          path: proof
+      - name: Commit the proof to evidence/proof-pages-RUN
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          mv proof /tmp/proof && git checkout --quiet --orphan "evidence/proof-pages-$GITHUB_RUN_ID" && git rm -rfq . && cp -r /tmp/proof/. .
+          git add RAW_PROOF.md ./*.txt ./*.png && git commit --quiet -m "Proof from run $GITHUB_RUN_ID of $GITHUB_SHA"
+          git push --quiet origin "evidence/proof-pages-$GITHUB_RUN_ID" && git rev-parse HEAD
