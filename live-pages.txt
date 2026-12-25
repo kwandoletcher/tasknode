@@ -1,0 +1,6 @@
+b24/snapshots/1: HTTP 502, Archive payload hash does not match the committed block
+b24/snapshots/2: HTTP 502, Archive payload hash does not match the committed block
+b24/snapshots/3: HTTP 502, Archive payload hash does not match the committed block
+b24/snapshots/4: HTTP 502, Archive payload hash does not match the committed block
+bmnrc/snapshots/1: HTTP 502, Archive payload hash does not match the committed block
+bmnrc/snapshots/2: HTTP 502, Archive payload hash does not match the committed block

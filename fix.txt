@@ -1,0 +1,7 @@
+the record as signed: HTTP 200, verified true, net assets 423500, submit block 7, finalize block 8
+  submit   59d44fb6bf62953fa1f1b6ab1dc24510eea4071a799003292f54bd9ef207bea67aaac8063a1279c1d03e39925cb33fc9 accepted true
+  finalize 514aab4e6e7b493b6288c00d56b14d17166899caa0904f00a04c6a8f92e99cfdf1e0fb027a93ad78fcbdd2fa4c4f6bd8 accepted true
+net assets changed in the transaction data: HTTP 502, Archived batch does not match its payload hash
+a receipt ID changed: HTTP 502, Archive payload hash does not match the committed block
+the FastPay record changed: HTTP 502, Archive payload hash does not match the committed block
+the FastPay record removed: HTTP 502, Archive payload hash does not match the committed block

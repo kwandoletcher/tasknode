@@ -1,0 +1,52 @@
+/home/runner/work/tasknode/work/vote-profile-kergrk6_
+5 validators ready
+1 transparent 8113.3223900000075 0987458f73669bc48f13377b8d78d0c5a8b7d31e2729c9225a446d91e8e8b99d0f87426f53e5cb7a31bc539e4c5605a0
+2 governance 4622.627867999995 501d07cefd016deef8566ae80e564398bf23ce560d45db0c024e5ad680c15039c8779792ea5a55b35486447eddfba6a1
+3 governance 3578.2958639999833 ba54795cb5c32072b98aa465e362e810560b3b7d46463e4914197108f8715e0953d887a4a47cc2c52f5e3f4e2c0daba1
+Sixth validator joined from genesis and matched all 3 preceding roots
+4 transparent 5618.149808999988 0a5065ad7b3ee64743d9daaab6c9e04fd2146790575993ef646bee30c2bb4ad38762b541074b49618871bbeef5ea39fd
+5 transparent 5710.2613329999485 71e41717656215c40b8a289358beaaaedb79d50662d2e0e508f93d8e78f6fb736b5f703e9eba7b5b7b4d0eedaf0457ea
+6 governance 4820.01161200003 4089f516a738aa628e642c4cfaa0cf4f1a08d10b985e360db182a8936fc27fa2f43b7c113f3e0cec1bde927cfc8eacea
+FastPay fastpay-unwrap at height 7: five votes, six applications
+7 transparent 5390.576201000044 93269d41b6bb6da077fe94ef82d96a03cff7129414594429d5e5447f2e7170d555875e25f181e378550edd44b0699c89
+8 transparent 21454.187222000088 fcbb31de7cbfe62497cc7ef36617c9e2bedee8bae9b57cc26fc22c73873ec1bf3fd7c779543981a844cfd659729c1693
+All six histories matched at all 8 heights
+archive height 1 historical certificate accepted=True
+archive height 1 reordered attendance index accepted=False
+archive height 1 legacy certificate kind accepted=False
+archive height 1 proposal signature accepted=False
+archive height 1 prepare_qc signature accepted=False
+archive height 1 precommit_qc signature accepted=False
+archive height 1 different ordered receipts accepted=False
+historical registry 1 ML-DSA-87 epoch 1
+archive height 4 historical certificate accepted=True
+archive height 4 reordered attendance index accepted=False
+archive height 4 legacy certificate kind accepted=False
+archive height 4 proposal signature accepted=False
+archive height 4 prepare_qc signature accepted=False
+archive height 4 precommit_qc signature accepted=False
+archive height 4 different ordered receipts accepted=False
+historical registry 4 ML-DSA-87 epoch 2
+archive height 7 historical certificate accepted=True
+archive height 7 reordered attendance index accepted=False
+archive height 7 legacy certificate kind accepted=False
+archive height 7 proposal signature accepted=False
+archive height 7 prepare_qc signature accepted=False
+archive height 7 precommit_qc signature accepted=False
+archive height 7 different ordered receipts accepted=False
+archive height 7 different FastPay evidence accepted=False
+historical registry 7 ML-DSA-87 epoch 2
+archive height 8 historical certificate accepted=True
+archive height 8 reordered attendance index accepted=False
+archive height 8 legacy certificate kind accepted=False
+archive height 8 proposal signature accepted=False
+archive height 8 prepare_qc signature accepted=False
+archive height 8 precommit_qc signature accepted=False
+archive height 8 different ordered receipts accepted=False
+historical registry 8 SLH-DSA-SHA2-256s epoch 3
+timeout height 4 key active accepted=False
+timeout height 7 key emergency accepted=False
+timeout height 8 key new accepted=False
+timeout height 9 key emergency accepted=True
+timeout height 4 key link accepted=False
+timeout height 8 key link accepted=False
