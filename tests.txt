@@ -1,0 +1,26 @@
+✔ missing: a 404 link is reported before it costs a review (27.864984ms)
+✔ blocked: private, local, signed-in and unsupported links are refused without a connection (6.729846ms)
+✔ blocked: a name that answers with a private address never connects (2.019457ms)
+✔ cut off: the limit is the worker's own 6,000 characters (18.281361ms)
+✔ cut off: a gist has its own limit, and losing part of any file is reported (6.659428ms)
+✔ never opened: the form's Commit item, and links inside text (0.275775ms)
+✔ never opened: items past the worker's limit are reported as dropped (14.398874ms)
+✔ each result belongs to its own item, also after an empty one (2.375949ms)
+✔ a page that needs JavaScript, a redirect, a refusal and packed pages read as the worker reads them (18.48887ms)
+✔ time: the reviewer's deadline covers the headers, and one slow link does not spoil the other (603.76742ms)
+✔ size and protocol: a large page is unknown, and an upgrade reply ends (5.454853ms)
+✔ thread: what was read is kept when the thread fails or never ends (1557.4844ms)
+✔ thread: only two checks run at once, and the real reader runs in it (879.433076ms)
+✔ the answer never contains the page's text (2.023057ms)
+✔ the verdict is the worker's own, and scoring input is unchanged (7.922338ms)
+✔ routes: sign-in, a small rate limit and a strict body on both paths (1.688135ms)
+✔ handler: needs the contributor's own open task, only reads, and gives no wallet advice when it fails (3.284245ms)
+✔ form: a result goes stale when the link or its type changes (0.790454ms)
+ℹ tests 18
+ℹ suites 0
+ℹ pass 18
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3685.801428

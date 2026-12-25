@@ -1,0 +1,18 @@
+$ node scripts/check-evidence-links.mjs commit:https://github.com/postfiatorg/tasknode/pull/589 https://github.com/postfiatorg/tasknode/pull/999999
+1. not_opened: https://github.com/postfiatorg/tasknode/pull/589
+   The reviewer does not open this type of item, so it counts as your own statement. Send the link as a URL item instead.
+2. failed: https://github.com/postfiatorg/tasknode/pull/999999
+   Page not found (404). A private page looks the same to the reviewer.
+This is what opens right now. The review happens later.
+$ node scripts/check-evidence-links.mjs --agent https://github.com/postfiatorg/tasknode/pull/589 https://github.com/postfiatorg/tasknode/pull/528
+1. statement: Your summary
+   The reviewer reads this as your own statement. Links inside it are not opened.
+2. opened: https://github.com/postfiatorg/tasknode/pull/589
+   The reviewer can open this and gets 4,238 characters of text.
+3. dropped: https://github.com/postfiatorg/tasknode/pull/528
+   The reviewer never sees this item, because too many were sent. Put the link that matters most first.
+This is what opens right now. The review happens later.
+$ node scripts/check-evidence-links.mjs http://169.254.169.254/
+1. failed: http://169.254.169.254/
+   This address is private or local, so it is not opened.
+This is what opens right now. The review happens later.

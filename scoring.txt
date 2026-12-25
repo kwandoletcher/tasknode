@@ -1,0 +1,4 @@
+-export async function processedEvidenceFromPayload(payload = {}) {
++export async function processedEvidenceFromPayload(payload = {}, resolverOptions) {
+-      const fetched = await fetchUrlExcerpt(value);
++      const fetched = await fetchUrlExcerpt(value, resolverOptions);
