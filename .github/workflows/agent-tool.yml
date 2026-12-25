@@ -1,0 +1,46 @@
+name: agent-tool
+on:
+  push:
+    branches: [ci/evidence-link-check-3]
+permissions:
+  contents: read
+jobs:
+  agent-tool:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: tasknode_check_evidence answers not_opened for a git_commit link
+        run: mkdir sample && node .github/link-check/agent-sample.mjs sample/agent-sample.json
+      - name: Tests for blocked, missing, cut-off and never-opened links
+        run: node --test scripts/evidence-link-check.test.mjs
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
+        with:
+          name: sample
+          path: sample
+  # Commit the answer to a branch of this fork, so that it opens without signing in.
+  publish:
+    needs: [agent-tool]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5.0.0
+        with:
+          name: sample
+          path: sample
+      - name: Commit the answer to evidence/agent-tool-RUN
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          mv sample /tmp/sample && git checkout --quiet --orphan "evidence/agent-tool-$GITHUB_RUN_ID" && git rm -rfq . && cp /tmp/sample/agent-sample.json .
+          git add agent-sample.json && git commit --quiet -m "Answer from run $GITHUB_RUN_ID of $GITHUB_SHA"
+          git push --quiet origin "evidence/agent-tool-$GITHUB_RUN_ID" && git rev-parse HEAD
