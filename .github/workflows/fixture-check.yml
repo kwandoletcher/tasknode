@@ -1,0 +1,43 @@
+name: fixture-check
+on:
+  push:
+    branches: [ci/navcoin-fixture-check]
+permissions:
+  contents: read
+env:
+  HEAD: 3f8583997131ec61f35944467ce163c8d76194d6
+jobs:
+  fixtures:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version-file: .nvmrc
+      - run: npm ci --silent
+      - name: Both test files here equal the raw files at PR head 3f858399
+        run: |
+          for f in rehearsal-reading nav-transaction-ids; do
+            curl -sf "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$HEAD/server/l1/profile/fixtures/$f.json" | cmp - "server/l1/profile/fixtures/$f.json"
+            git hash-object "server/l1/profile/fixtures/$f.json"
+          done
+      - name: Recompute B24 block 6785 from the test file and from the live explorer
+        id: live
+        run: |
+          B="https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$HEAD/server/l1/profile"
+          cd .github/fixture-check && curl -sf "$B/signed-block.js" -o signed-block.mjs && node check.mjs "$B"
+      - name: "Block 6785 expected ${{ steps.live.outputs.expected }}"
+        run: test "${{ steps.live.outputs.expected }}" = "${{ steps.live.outputs.id }}"
+      - name: "Block 6785 on chain ${{ steps.live.outputs.id }}"
+        run: test "${#ID}" = 96
+        env:
+          ID: ${{ steps.live.outputs.id }}
+      - name: The page's tests on these files
+        id: tests
+        run: |
+          set -o pipefail
+          node --test --test-reporter=spec server/l1/profile/profile.test.mjs server/l1/profile/signed-block.test.mjs | tee ../tests.txt
+          echo "result=$(grep -oE '(pass|fail) [0-9]+$' ../tests.txt | paste -sd' ')" >> "$GITHUB_OUTPUT"
+      - name: "Tests: ${{ steps.tests.outputs.result }}"
+        run: test "${{ steps.tests.outputs.result }}" = "pass 47 fail 0"

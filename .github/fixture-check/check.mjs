@@ -1,0 +1,13 @@
+import { appendFileSync } from 'node:fs';
+import { checkSignedPayload, navTransactionId } from './signed-block.mjs';
+const json = async url => (await fetch(url)).json(), B = process.argv[2];
+const { id, ...tx } = (await json(`${B}/fixtures/nav-transaction-ids.json`)).live.find(row => row.height === 6785);
+const [op] = (await json('https://postfiat-explorer-api.fly.dev/api/explorer/v1/block/6785')).data.ops;
+const ids = [['expected ID in the test file ', id], ['computed from the test file  ', navTransactionId(tx, 'SHA3-384')], ['computed from the explorer   ', navTransactionId(op.raw, 'SHA3-384')], ['ID on the live chain         ', op.tx_id]];
+for (const [label, value] of ids) console.log(label, value);
+const calls = await json(`${B}/fixtures/rehearsal-reading.json`), replies = method => calls.filter(call => call.method === method).map(call => call.result[0]);
+const blocks = replies('blocks').map((block, i) => [block.header.height, checkSignedPayload(block, replies('batch_archive')[i])]);
+for (const [height, chain] of blocks) console.log(`rehearsal block ${height}: signed hash matches, ${chain}`);
+const same = new Set(ids.map(([, value]) => value)).size === 1 && blocks.length === 2 && blocks.every(([, chain]) => chain === 'SHA3-384');
+if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `id=${op.tx_id}\nexpected=${id}\n`);
+process.exitCode = same ? 0 : 1;
