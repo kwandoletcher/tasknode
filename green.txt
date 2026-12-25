@@ -1,0 +1,8 @@
+paid task, website: completion 90, evidence 82, 4.5 PFT
+paid task, agent: completion 90, evidence 82, 4.5 PFT, same outcome
+unpaid task, agent: rewardOutcome null
+another account's paid task, agent: not found
+tasknode_rewards: {"status":"paid","decision":"partial_reward","completion":90,"evidenceQuality":82,"reason":"The run was not opened."}
+reward stored as a pointer, agent: status unavailable, task still returned
+with 40,000 other events: index task_events_dedupe_idx, no table scan
+agent reward outcome postgres smoke passed

@@ -1,0 +1,57 @@
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: an agent gets the website's reward outcome for its paid task
++ actual - expected
+
++ null
+- {
+-   badge: '',
+-   completion: 90,
+-   decision: 'partial_reward',
+-   evidenceQuality: 82,
+-   offeredPft: 0,
+-   paymentCid: 'postgres:task_evt_42171971-111a-4cd1-8cb4-52413e51bc6e',
+-   paymentLane: 'legacy_pftl_v4',
+-   paymentObservedAt: '2026-12-25T18:22:12.506Z',
+-   paymentOrderHash: '',
+-   paymentTxHash: 'offchain:task_evt_42171971-111a-4cd1-8cb4-52413e51bc6e',
+-   pointerVersion: 'v4',
+-   reason: 'The run was not opened.',
+-   rewardPft: 4.5,
+-   status: 'paid',
+-   summary: 'A terminal reward outcome is indexed on-chain for this task.',
+-   title: 'Reward paid',
+-   userFeedback: 'Attach the test run. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail.'
+- }
+
+    at file:///home/runner/work/tasknode/base/scripts/agent-reward-outcome-postgres-smoke.mjs:67:10
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: null,
+  expected: {
+    status: 'paid',
+    title: 'Reward paid',
+    summary: 'A terminal reward outcome is indexed on-chain for this task.',
+    decision: 'partial_reward',
+    reason: 'The run was not opened.',
+    userFeedback: 'Attach the test run. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail. Detail.',
+    rewardPft: 4.5,
+    offeredPft: 0,
+    completion: 90,
+    evidenceQuality: 82,
+    paymentCid: 'postgres:task_evt_42171971-111a-4cd1-8cb4-52413e51bc6e',
+    paymentTxHash: 'offchain:task_evt_42171971-111a-4cd1-8cb4-52413e51bc6e',
+    paymentOrderHash: '',
+    paymentLane: 'legacy_pftl_v4',
+    pointerVersion: 'v4',
+    badge: '',
+    paymentObservedAt: '2026-12-25T18:22:12.506Z'
+  },
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.21.0

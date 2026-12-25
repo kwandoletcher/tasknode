@@ -1,0 +1,13 @@
+✔ no rewarded task means no query (1.243969ms)
+✔ many tasks take one query, limited to the account, the wallet and reward events (2.766721ms)
+✔ a failed read or a missing record says unavailable, and never 'no PFT paid' (0.404778ms)
+✔ a real zero reward keeps its scores and reason (0.187834ms)
+✔ a list cuts long text and drops payment details (0.201435ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 256.356046
