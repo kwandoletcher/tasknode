@@ -1,0 +1,20 @@
+the owner has 8 scored nights in 30 days; the profile returns 1: 2026-12-25 100 PFT
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: the profile returns every scored night of the last 30 days
+
+1 !== 8
+
+    at file:///home/runner/work/tasknode/base/scripts/profile-daily-airdrop-nights-postgres-smoke.mjs:87:10
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 1,
+  expected: 8,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.21.0

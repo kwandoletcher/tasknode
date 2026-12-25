@@ -1,0 +1,18 @@
+the owner has 8 scored nights in 30 days; the profile returns 8: 2026-12-25 100 PFT, 2026-12-24 1200 PFT, 2026-12-23 750 PFT, 2026-12-22 400 PFT, 2026-12-21 250 PFT, 2026-12-20 0 PFT, 2026-12-19 300 PFT, 2026-12-18 0 PFT
+  night 0: 100 PFT, work quality 85, failed_before_submit
+  night 1: 1200 PFT, work quality 94, submitted
+  night 2: 750 PFT, work quality 90, failed_before_submit, no automatic retry
+  night 3: 400 PFT, work quality 70, failed_before_submit, no automatic retry
+  night 4: 250 PFT, work quality 66, scored, no automatic retry
+  night 5: 0 PFT, work quality 10, none
+  night 6: 300 PFT, work quality 60, submit_unknown
+  night 7: 0 PFT, work quality 0, none, not counted in Alignment
+paid, unpaid, never sent, unconfirmed and zero nights keep their own status and feedback
+catch-up days 0: page 2026-12-25 | worker 2026-12-25
+catch-up days 0: the page expects a retry for exactly the 1 unpaid night the worker selects
+catch-up days 7: page 2026-12-25 2026-12-22 2026-12-21 | worker 2026-12-25 2026-12-22 2026-12-21
+catch-up days 7: the page expects a retry for exactly the 3 unpaid nights the worker selects
+a held run, a payment that may have been sent and a night without a wallet expect no retry; the reason is not returned
+the 7 nights that count average to the Alignment shown, 68
+the other member has 2026-12-24 999 PFT; rows of 999 PFT in the owner's reply: 0
+each account gets only its own nights, without wallets, model output or error text

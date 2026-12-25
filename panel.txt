@@ -1,0 +1,4 @@
+Daily airdrop Scored from your rewarded work each day. 1,200 PFT Latest · Dec 18, 2026 Paid Work quality 94 / 100 Tx ABCDEF01… Last 30 days · 3 nights · 1 not paid Alignment 92 is the average work quality of the 2 nights that count. Dates are UTC. Dec 18 1,200 PFT Paid Work quality 94 / 100 Tx ABCDEF01… Dec 17 750 PFT Not paid, no automatic retry Work quality 90 / 100 Feedback What contributed Shipped the reader. Dec 16 0 PFT No payout Work quality 0 / 100, not counted in Alignment
+transaction link in the list: href="https://explorer.example/transactions/ABCDEF0123456789"
+daily airdrop nights render smoke ok
+daily airdrop feedback render smoke ok: supplied reason replaces the generic message; generic fallback only without a reason; completed feedback unchanged
