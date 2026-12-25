@@ -1,0 +1,34 @@
+{
+ "request": {
+  "name": "tasknode_check_evidence",
+  "arguments": {
+   "taskId": "task_l1_parity_001",
+   "summary": "Report",
+   "evidence": [
+    {
+     "type": "git_commit",
+     "value": "https://github.com/postfiatorg/tasknode/commit/ef3f704bb6ad240adb9949bdcb0deae1ea446a52"
+    }
+   ]
+  }
+ },
+ "response": {
+  "taskId": "task_l1_parity_001",
+  "items": [
+   {
+    "index": 1,
+    "type": "text",
+    "link": "",
+    "outcome": "statement",
+    "message": "The reviewer reads this as your own statement. Links inside it are not opened."
+   },
+   {
+    "index": 2,
+    "type": "git_commit",
+    "link": "https://github.com/postfiatorg/tasknode/commit/ef3f704bb6ad240adb9949bdcb0deae1ea446a52",
+    "outcome": "not_opened",
+    "message": "The reviewer does not open this type of item, so it counts as your own statement. Send the link as a URL item instead."
+   }
+  ]
+ }
+}
