@@ -1,0 +1,750 @@
+task_reward_outcome_published_and_direct_written {
+  taskId: 'task_iso_1',
+  rewardTxHash: 'afe0718323abee93f173239d72ab8a6cf415e27eaac6ec9d293c95ef1c2d01fe971d7f801bffe5252ce56fc6fa80b391',
+  rewardPft: '25.00',
+  amountDrops: '25000000'
+}
+✔ Migration 182_account_network_preferences.sql is discovered in order with valid DDL (21.136925ms)
+✔ account-network-mode store persists per-account preferences, validates env flags, and supports Postgres mock DB (2.182221ms)
+✔ GET and PUT /api/account/network-mode enforce auth, validate input, and isolate accounts (31.010366ms)
+✔ Multi-account isolation: Account A (l1_testnet_1) uses PQ Context, L1 Terminal Balance, FastPay Rewards & Airdrops while Account B (legacy) stays on postfiatd (223.360879ms)
+✔ Task Lifecycle pf.msg.v1 + pf.ptr v5 cutover works end-to-end for l1_testnet_1 accounts without XRPL wallets while legacy stays untouched (431.849416ms)
+✔ bridge converts WebSocket RPC origin to HTTP without changing the configured RPC URL (1.908248ms)
+✔ dedicated bridge upstream uses only server credentials and preserves honest readiness (0.584812ms)
+✔ invalid dedicated upstream and logged-out requests cannot reach upstream (0.5169ms)
+✔ gateway reaches dedicated HTTP bridge with server auth, and blocks credential echoes (81.338633ms)
+✔ POST /api/account/l1-wallet/challenge and /link verify ML-DSA-87 + X-Wing + on-chain key and fail closed (387.12543ms)
+✔ Full postfiat-testnet-1 CLI & MCP lifecycle with zero XRPL wallet and strict legacy isolation (245.496656ms)
+✔ Single-block PQ Context Doc seals, pins CIDv1 raw, encodes pf.ptr v5 memo, fetches and opens cleanly (205.205239ms)
+✔ Multi-chunk (> 1 MiB) PQ Context Doc automatically uses Manifest, pins raw blocks, and round-trips (118.004036ms)
+✔ PQ Context Doc rejects root tamper, cek_commitment tamper, and wrong everyday key (59.270192ms)
+✔ contextManifestInk uses PQ Option D pf.msg.v1/pf.ptr v5 when L1 wallet is linked or TASKNODE_L1_ONLY=true (70.282049ms)
+✔ legacy-write-gate enables 410 Gone only when TASKNODE_LEGACY_PFTL_WRITES_DISABLED or TASKNODE_L1_ONLY is true (0.826447ms)
+✔ wallet-send, pftl-faucet, and profile-nft-mint enforce 410 Gone when disabled and pass through normally when false (1.331728ms)
+✔ Hive governance accepts Option D pf<64-hex> and legacy pf<40-hex> addresses and defaults to postfiat-testnet-1 (30.409319ms)
+✔ src/pftl-explorer.js routes Option D postfiat-testnet-1 links and preserves legacy XRPL links (1.409085ms)
+✔ terminal balance resolver returns unified Option D L1 + FastPay balance and falls back cleanly to legacy (2.573942ms)
+✔ scripts/check-legacy-xrpl-surface.mjs produces deterministic JSON inventory and honors --fail-on-any (397.084834ms)
+✔ browser, runtime and terminal agree on order, account and consensus links (3.264062ms)
+✔ legacy links retain case, encoding and template substitution even for long hashes (0.322626ms)
+✔ production fail-closed guard refuses InMemoryFastPayPayoutStore and migration enforces uniqueness (89.465674ms)
+﹣ PostgresFastPayPayoutStore: 2-worker contention, crash-after-broadcast recovery, first-pin outbox retry, and durable fallback attempt ID (0.524641ms) # SKIP
+✔ Contract C1 frozen hex vectors match byte-for-byte (V1, V2B, V3, V4, V5, V8 serial) (5.05956ms)
+✔ Train A Sui-inspired FastPay minimum fee schedule matches worked examples (0.545843ms)
+✔ Task reward badge payload encrypts with X-Wing, decrypts locally, and blocks outsider spoofing (209.231872ms)
+✔ FastPay payout driver enforces feature flag, records order_hash, and guarantees idempotent retry without double-pay (48.667387ms)
+✔ Crash recovery resubmits exact order_hash without equivocation and only falls back when never_certified (73.271147ms)
+✔ Unified reward history & L1 history projection seamlessly read FastPay v5 and legacy v4 rewards (47.165527ms)
+✔ finding 3: a refusal, an answer without a certificate, or a bare confirmed:true is never recorded as paid (181.533041ms)
+✔ finding 2: the fallback is off by default and pays by consensus only after the FastPay lock is proved cancelled (247.253176ms)
+✔ finding 1: the order matches the chain's OwnedTransferOrderV3 signing bytes, digest, lock id, fee and owner signature (89.713978ms)
+✔ finding 5: errors raised before sending carry submissionAttempted:false, and the order hash is reported before sending (198.170522ms)
+✔ fee pricing accounts for the 96-byte recovery.lock_id across 512-byte fee boundaries (4296.432699ms)
+✔ payment reference uses SHA3-384 for each present chain identifier (0.895851ms)
+✔ v5 pointer decoding enforces the same canonical representation as encoding (0.268205ms)
+✔ the outer envelope rejects unknown fields and enforces the raw byte ceiling (0.152139ms)
+✔ Option D ML-DSA-87 + key_epoch + pf<64-hex> + postfiat-testnet-1 payout and fast-lanes v1.2 bounds (51.841265ms)
+fastpay_payout_pool_sync {
+  payoutAccount: 'pfef6bbed5610bda4765d5db0eff5c3aae531e2ec6db4ffbeeb15c1c336552e2da',
+  chainObjects: 1,
+  chainAtoms: '100000000',
+  added: 1
+}
+fastpay_payout_pool_sync {
+  payoutAccount: 'pfef6bbed5610bda4765d5db0eff5c3aae531e2ec6db4ffbeeb15c1c336552e2da',
+  chainObjects: 1,
+  chainAtoms: '100000000',
+  added: 0
+}
+fastpay_payout_pool_sync {
+  payoutAccount: 'pfef6bbed5610bda4765d5db0eff5c3aae531e2ec6db4ffbeeb15c1c336552e2da',
+  chainObjects: 1,
+  chainAtoms: '100000000',
+  added: 0
+}
+fastpay_payout_pool_sync {
+  payoutAccount: 'pfef6bbed5610bda4765d5db0eff5c3aae531e2ec6db4ffbeeb15c1c336552e2da',
+  chainObjects: 0,
+  chainAtoms: '0',
+  added: 0
+}
+✔ an empty payout pool takes in the payout account's FastPay objects from the chain before giving up (301.976521ms)
+✔ a reward is refused before any object is taken when the chain does not show the recipient's key (48.191386ms)
+✔ a payment the chain anchored is confirmed from the block its `tx` answer carries once the lock reads are empty (2886.633728ms)
+✔ committee thresholds come from the roster or declared count, including when quorum is omitted (7.363785ms)
+✔ configured HTTP payout, ML-DSA-87 verification and fee floor for 5/6 (496.386472ms)
+✔ configured HTTP payout, ML-DSA-87 verification and fee floor for 5/7 (275.81254ms)
+✔ configured HTTP payout, ML-DSA-87 verification and fee floor for 17/25 (1459.229643ms)
+✔ compact transfer and unwrap reveals have their own 128 KiB filing limit (0.302386ms)
+✔ HTTP certificate and signed order caps are independent UTF-8 byte limits (9.206256ms)
+✔ public domain and governed IDs follow server env across wallet, account and payout modules (279.775979ms)
+✔ what became of a stored order is read from the chain, and anything short of a definite answer is unknown (122.703615ms)
+✔ a reward is issued again only after the chain cancelled its order, once, from the object's next version (199.181374ms)
+✔ a payout no waiting task leads to is still settled from the chain: by the sweep, and by the next send (346.099648ms)
+✔ reward reconciliation requeues a reward whose order the chain cancelled, and only that (268.824485ms)
+✔ cancelling a stored order: dry run asks no validator, a quorum of verified attestations files one decision (1320.106864ms)
+✔ the operator route gives the signed orders of unsettled payouts to the operator bearer, and nothing else to anyone (52.974825ms)
+﹣ Postgres store: a cancelled payout takes its new order in the same row, and the table allows the status (0.110407ms) # SKIP
+✔ Wave A P0-8 / GLM P0-1: Option D v3 lock preimage, owner_key_epoch, everyday_lane_context signing & cert digest match live postfiatl1v2 WASM byte-for-byte (234.611546ms)
+task_reward_outcome_published_and_direct_written {
+  taskId: 'task_toggle_l1',
+  rewardTxHash: '17989bd47d88bbc22ba80133a8d75040f965d42bdd16a0f807e6ff99908fde3c75abeaf3b546f84856b3acb0e678e8d5',
+  rewardPft: '10.00',
+  amountDrops: '10000000'
+}
+task_reward_submit_unknown_reconciled {
+  taskId: 'task_submit_unknown_1',
+  orderHash: 'b2452a876cc3cf7714a4ad72709f2b5e2c95e43e552bf2e2cf001666359618a2a613885beab0f3879a73c38c199c455d',
+  certificateDigest: 'd6f719713ff6a0a0e8b7b67bfc33dc9eb6ef3528cb3552fd840faa0a55bf485897d44c2c9273074c5929c00bd132b118'
+}
+✔ Wave A P0-8: WebSocket transport (ws://, http->ws wallet-proxy, relay), 64-hex & 96-hex certificate_id, and created_objects pool replenishment (529.558182ms)
+✔ Wave A P0-8: PostgresFastPayPayoutStore.confirmPayout atomically retires spent input and inserts created_objects change into pool (1.044065ms)
+✔ Wave A P0-3 / GLM P1-8: verifyOptionDFastPayCertificate fails closed on null cert, missing committee, forged signatures, and omitted order_digest in owned_fence_status (150.578254ms)
+✔ Wave A P0-7: Relinked wallet NEVER misdirects FastPay payout to Wallet B; queries on-chain account RPC for Wallet A and fails closed if unavailable (9.180427ms)
+✔ Wave A GLM P0-2: Toggling network_mode mid-task never causes zero-payout rewarded transition, and submit_unknown is reconcilable (424.566438ms)
+✔ Hardening 1: verifyOptionDFastPayCertificate rejects duplicate validator pubkeys and domain/epoch mismatches (230.21293ms)
+✔ Hardening 2: reconcilePayout rejects mismatched payoutId/orderHash, requires quorum for cancellation, and releases pool lease on proven cancellation (281.16873ms)
+✔ Hardening 3: L1_WALLET_PROXY_TOKEN is scoped to L1_WALLET_PROXY_URL origin and never sent to unrelated L1_RPC_URL (28.724837ms)
+task_reward_submit_unknown_reconciled {
+  taskId: 'task_relink_reconcile_1',
+  orderHash: '79bf09618ff92de480e8d47180c9690b835b3cacf746616f31d29dd63679315dee2bd90458b1195be0940a72f389265f',
+  certificateDigest: '098361a417028d2393cc828e0536b446d3b1bda5ec18fce5f8e517fefed82102957a384421670c7d7121e49b3b747c02'
+}
+✔ Hardening 4: owned_apply_v3 rejects conflicting certificate_digest even when 64-hex certificate_id is present (260.786672ms)
+✔ Hardening 5: submit_unknown L1 reward reconciles even after user relinks to Wallet B and guard omits reward_pft (3.267158ms)
+✔ Hardening 5b: resolveFastPayRecipient fails closed when relinked wallet has row-supplied pubkey and on-chain account RPC is offline (14.076647ms)
+✔ Hardening 6: publishAuthorityPointer rejects zero-drop and unverified L1 reward anchors (51.357845ms)
+✔ Hardening 7: reconcileDailyAirdropViaFastPayDriver propagates durable errors and preserves consensus_pft fallback txHash (0.627456ms)
+✔ serial rollback (313.961333ms)
+ℹ getSession calls=75 last arrival=254.12ms
+✔ 25 parallel votes (38.366796ms)
+ℹ getSession calls=1 last arrival=22.05ms
+✔ 66 outstanding frames including two parallel vote rounds (47.064159ms)
+✔ 32 outstanding frames including two parallel vote rounds (15.763617ms)
+✔ ninth submission (10.886301ms)
+✔ ninth vote order (10.310072ms)
+✔ duplicate during fan-out (27.255811ms)
+✔ parallel custody and token rejection, safe hop timings gateway (26.87688ms)
+✔ parallel custody and token rejection, safe hop timings relay (26.79084ms)
+✔ remote expiry is capped at 5000 ms and tied to lookup start (8.743638ms)
+✔ zero TTL bypasses the cached upgrade (3.829927ms)
+✔ local invalidation at 0 ms during logout (8.675085ms)
+✔ local invalidation at 0 ms during revoke (11.359173ms)
+✔ local invalidation at 0 ms during device (8.878362ms)
+✔ local invalidation at 0 ms during merge (9.031763ms)
+✔ a stale refresh cannot resurrect a locally revoked session (13.930602ms)
+✔ repository logout, account revocation and merge invalidate sockets at command commit (73.822941ms)
+✔ with TTL zero a blocked vote lookup does not serialize independent votes (53.041344ms)
+✔ serial gateway holds one signed order for 25 distinct validators before any reply (22.765183ms)
+✔ gateway passes full certificate JSON and enforces separate signed-order and certificate limits (70.506984ms)
+✔ gateway recovers only connection-failed writes, sends once and rechecks session after recovery (49.115192ms)
+✔ P0 regression: client-declared doc CIDs and metadata-only/unreachable CIDs are NEVER unpinned (126.718831ms)
+✔ P1 regression: missing L1 read RPC fails closed, missing replacement chunk blocks unpin with zero deletions (47.193259ms)
+✔ P1/P2 regression: defaultVerifyAnchorTxOnL1 requires positive acceptance, sender, chain, memo, and paginates (2.451587ms)
+✔ P1/P2 regression: key rotation creates fresh checkpoint, shared-ref lookup uncertainty stays retryable, distinct events sharing CID preserved (80.69696ms)
+✔ migration 183_account_history_port_checkpoints.sql is discovered and defines idempotent checkpoint schema (25.745603ms)
+✔ collectAccountLegacyHistory gathers context/task/clientDocs, decrypts readable v4 blobs, and skips unreachable blobs cleanly (13.292379ms)
+✔ single-block archive (<= 1 MiB) seals, pins, verifies CIDv1 + ML-DSA-87 + cek_commitment, and round-trips (148.950739ms)
+✔ multi-chunk Manifest (> 1 MiB) pins raw CIDv1 chunks + signed Manifest and restores 100% identically (136.971461ms)
+✔ tampered cek_commitment fails verification in readAndVerifyHistoryArchive (83.936835ms)
+✔ idempotency, fail-closed unpin gates, and shared-CID protection work end to end (30.272211ms)
+✔ fail-closed: unlinked Option D wallet returns 409 and invalid anchor tx hash returns 400 (0.467455ms)
+✔ API routes enforce auth, method checks, cross-account expectedAccountId guard, and full status/run/confirm flow (50.888248ms)
+✔ unpinIpfsCid supports Kubo + Pinata and treats 404/not-pinned as alreadyUnpinned (4.854783ms)
+✔ task archives distinguish offers from actual payouts without rounding (0.754759ms)
+✔ duplicate identical receipts recover direct credits, cash-ins and offers with literal acceptance (1.346821ms)
+✔ conflicting and absent receipts remain unverified (0.232181ms)
+✔ foreign addresses are excluded; duplicate row ids in separate blocks remain distinct (0.333243ms)
+✔ missing archive or misbound batch fails closed (0.440464ms)
+✔ history recovery only connects to explicitly configured loopback reads (0.328225ms)
+✔ a Solana deposit credited by the bridge appears for its recipient with its amount (0.91506ms)
+✔ a Solana deposit is not shown to another wallet or to the relay that submitted it (0.337549ms)
+✔ a deposit proof of an unknown shape yields no row and does not fail the history (0.237008ms)
+✔ a withdrawal burn shows its amount and destination chain (0.37121ms)
+✔ C1 binding fields 6 and 10 have independent widths and an optional big-endian suffix (3.514051ms)
+✔ Option D binding signs the full u64 sender epoch and resolves that appointment (75.228997ms)
+✔ C1 header field 16 carries opaque receipt bytes and field 17 carries a u64 (1.014951ms)
+✔ open rejects signed unspecified and unknown visibility before attempting decryption (63.218966ms)
+✔ strict Option D requires the sender epoch and forwards it to both resolvers (48.435948ms)
+✔ browser grants retain fields 14–17 and check the signed schema before opening (73.388375ms)
+✔ PUBLIC, PRIVATE, and blinded SEALED envelopes round-trip with Option D ML-DSA-87 and resolveEverydayKey (261.799143ms)
+✔ cek_commitment mismatch, missing commitment when required, and SEALED recipient_account leak are rejected (98.210345ms)
+✔ MessageKeyBinding supports Option D ML-DSA-87 + key_epoch and legacy ML-DSA-65, rejecting rollback and unknown fields (98.545231ms)
+✔ Multi-chunk Manifest encrypts/decrypts payloads with chunk-index-bound AAD and rejects tampering/reordering/oversize (157.765159ms)
+✔ shared/l1-message-protocol.js browser-safe primitives match server/l1/message-protocol.js byte-for-byte (0.741748ms)
+✔ DEFAULT_L1_CHAIN_ID is postfiat-testnet-1 and Option D ML-DSA-87 envelopes enforce everyday key binding (66.033006ms)
+✔ Option D metadata & claim envelopes, relay server health/size limits, and profileNftMigrate work end-to-end on postfiat-testnet-1 (195.251137ms)
+✔ signerFromKeyFile loads Option D EverydayBackup JSON and verifies public_hex (12.640957ms)
+✔ Carry-over manifest validates signed pf.nft.owner_map.v1 proofs, preserves bit-63 serials, and executes carryover_from_ledger without re-burning (1023.66693ms)
+✔ scripts/l1-nft-settle.py handles Option D dry-run, live mock rpc-serve finality/fallback, and fails closed on rejected receipt (423.908009ms)
+✔ Founder NFT inventory scanner joins Task Node + PFTasks records, blocks post-cutoff & unmatched junk, and freezes signed allowlist (48.845997ms)
+✔ Burn-first batch migrator enforces official policy, burns before minting, produces ZERO duplicates on re-run, and prevents burn-then-remint replay (76.668002ms)
+✔ Partial-failure resume recovers cleanly after burn without re-burning and rejects forged burn proofs (104.022592ms)
+✔ Dual-chain NFT read model merges legacy + postfiatl1v2 NFTs cleanly with badges and paginated RPC (1.57157ms)
+✔ finding 10: a stop at any burn step loses nothing, and the burner is never called twice for one NFT (97.608067ms)
+✔ finding 10: --execute needs a ledger path (342.590961ms)
+✔ finding 11: minted and the used-serial record are written only after the chain confirms the new NFT at a final height (83.795632ms)
+✔ findings 13, 14, 15: batch limit and chosen owner, Migrated only when final, no badge without an open migration (339.032839ms)
+✔ An unreadable image stops the migration before the old NFT is burned, and a readable one is hashed over its bytes (51.897134ms)
+✔ Relay finishes a migration only for a claim the owner signed and a burn the owner made (115.891765ms)
+✔ PQ docsRootKey wrap, document share grant, and agent device grant round-trip with AES-256-GCM local encryption (250.22483ms)
+✔ Browser companion pq-doc-grants-browser.js and server/l1/pq-doc-grants.js are wire-compatible both ways (77.555511ms)
+✔ Collaboration & Prompt challenge verification accepts Option D ML-DSA-87 alongside legacy signatures (152.008726ms)
+✔ handlePqRoutes enforces auth, custody boundary, byte-preserving submit, and token scrub (62.502544ms)
+✔ createRelayServer routes /api/l1/pq/* with Bearer auth to wallet-proxy (21.760747ms)
+✔ registerL1Gateway accepts Mac Bearer terminal token on /api/l1/pq/* without browser Origin (22.672127ms)
+✔ archived B24 PFNAV001 decodes attested amount, source policy and block heights without inventing a timestamp (3.525228ms)
+✔ trust percentages preserve small reported amounts and a total of 100 percent (0.811865ms)
+✔ depth excludes expired, closed and unrelated offers and preserves quote amounts (0.273873ms)
+✔ bid depth reverses quote and coin sides (0.199311ms)
+✔ archive refuses missing batches and mismatched transaction counts (0.448486ms)
+✔ v4 principal covers both sides of a position and verifies complete tick coverage (0.383859ms)
+✔ zero active liquidity can still have off-price principal (0.294414ms)
+✔ canonical proof ID reproduces the known live B24 profile (0.748559ms)
+✔ snapshot verification requires literal accepted receipts, not merely commitment (2.877219ms)
+✔ snapshot refuses a mismatched receipt and unknown epochs (2.026737ms)
+✔ archive refuses payload substitution against the committed certificate (0.211649ms)
+✔ Ethereum publication requires exact asset, epoch, reserve packet and route bindings (15.333769ms)
+✔ temporary Ethereum history failures do not poison immutable native snapshot caching (2.437026ms)
+✔ actual B24 V2 Ethereum publication binds its native epoch and reserve packet (1.152138ms)
+✔ old snapshot resolves a shared registered profile by canonical ID without scanning old blocks (5.05177ms)
+✔ Ethereum history retries an incomplete receipt read instead of caching absence (108.106199ms)
+✔ Ethereum publication rejects missing receipts and mismatched requested transaction identities (0.514176ms)
+solana readiness {"status":409,"code":"wallet_reload_required","reason":"The wallet has been updated. Reload this page before starting a Solana deposit."}
+✔ the proving window setting parses one UTC window and refuses anything else (1.243295ms)
+✔ a readiness answer carries the window and the server clock only when the setting is valid (0.276958ms)
+✔ the three readiness routes name the window on ready and refused answers; other routes and an unset setting do not (28.95334ms)
+✔ Fly keeps the old chain usable: no L1-only switch, legacy writes on, five legacy cache workers on (8.828636ms)
+✔ the server relay allows account history and NFT reads (0.459914ms)
+✔ L1 only overrides stored, missing and injected legacy preferences (0.861499ms)
+✔ the PFTL role still starts IPFS replication alone in L1-only mode (2.331467ms)
+✔ production defaults dark and rejects HTTP/profile/bridge/WebSocket access before authentication (45.730836ms)
+✔ relay configuration requires TLS, a separate credential, and a fixed origin (1.378299ms)
+✔ two-hop relay authenticates reads, bridge and signed submissions; rejects custody/governance and strips credentials (55.066387ms)
+✔ unsigned Phantom message matches the vault ABI, account order, privileges and caps (89.604918ms)
+✔ readiness refuses mismatched program, mint, binding, epoch, config owner, cap and initialization slot (7.055131ms)
+solana intent {"status":403,"code":"bridge_origin_required"}
+solana intent {"status":403,"code":"bridge_origin_mismatch"}
+solana intent {"status":403,"code":"bridge_origin_mismatch"}
+solana recovery {"status":403,"code":"bridge_origin_required"}
+solana recovery {"status":403,"code":"bridge_origin_mismatch"}
+solana recovery {"status":403,"code":"bridge_origin_mismatch"}
+solana jobs {"status":403,"code":"bridge_origin_required"}
+solana jobs {"status":403,"code":"bridge_origin_mismatch"}
+solana jobs {"status":403,"code":"bridge_origin_mismatch"}
+solana intent {"status":400,"code":"invalid_solana_request"}
+solana intent {"status":400,"code":"invalid_solana_request"}
+solana intent {"status":400,"code":"invalid_solana_request"}
+solana intent {"status":400,"code":"invalid_solana_request"}
+solana intent {"status":400,"code":"invalid_solana_request"}
+solana intent {"status":400,"code":"invalid_solana_request"}
+solana intent {"status":400,"code":"invalid_solana_request"}
+solana intent {"status":400,"code":"invalid_solana_request"}
+solana jobs {"status":400,"code":"invalid_solana_request"}
+solana jobs {"status":400,"code":"invalid_solana_request","signature":"5f5r5AjuFd8WwUagQSztAgufUCE6rdYhXmjU5rtnBPsxmfC5fFCUGiqQCcQZmAfFzuo6gyYYm616Roc1HEhREX5"}
+solana jobs {"status":400,"code":"invalid_solana_request"}
+solana intent {"status":503,"code":"solana_bridge_unavailable"}
+solana readiness {"status":409,"code":"wallet_reload_required","reason":"The wallet has been updated. Reload this page before starting a Solana deposit."}
+solana readiness {"status":409,"code":"wallet_reload_required","reason":"The wallet has been updated. Reload this page before starting a Solana deposit."}
+solana intent {"status":409,"code":"wallet_reload_required","reason":"The wallet has been updated. Reload this page before starting a Solana deposit."}
+solana intent {"status":409,"code":"wallet_reload_required","reason":"The wallet has been updated. Reload this page before starting a Solana deposit."}
+✔ lost Phantom reply recovers only a finalized successful vault deposit for the nonce (10.914963ms)
+✔ Solana write endpoints enforce session, same origin, exact field shapes and decoded lengths (7.653313ms)
+✔ stale and unversioned pages get a reload message before the relay prepares a deposit (1.794997ms)
+✔ release and failure logs contain only bounded public diagnostics (1.117486ms)
+solana jobs {"status":202,"signature":"5f5r5AjuFd8WwUagQSztAgufUCE6rdYhXmjU5rtnBPsxmfC5fFCUGiqQCcQZmAfFzuo6gyYYm616Roc1HEhREX5","job":"0xabababababababababababababababababababababababababababababababab"}
+solana readiness {"status":502,"code":"solana_bridge_unavailable"}
+solana job-status {"status":502,"code":"solana_bridge_unavailable","job":"0xabababababababababababababababababababababababababababababababab"}
+✔ Solana proxy forwards job create and status to configured endpoints and guards relay credentials (49.680785ms)
+solana intent {"status":200,"nonce":"899d4970b33f5caf4a8fa6314cbc85aa0f32dbb8ba152ae818371dd9a3ffbd7d","durable":false}
+solana intent {"status":503,"code":"solana_bridge_unavailable"}
+✔ readiness and intent use the same current route through the Solana JSON-RPC transport (32.418612ms)
+solana intent {"status":503,"code":"solana_deposits_closed"}
+solana intent {"status":200,"nonce":"ca3bfdb6f65e17a4e940e4758a6f17f5d9e74c67b7ab53651d2e7e6a10898b89","durable":false}
+solana send {"status":503,"code":"solana_deposits_closed","nonce":"ca3bfdb6f65e17a4e940e4758a6f17f5d9e74c67b7ab53651d2e7e6a10898b89"}
+solana send {"status":200,"nonce":"ca3bfdb6f65e17a4e940e4758a6f17f5d9e74c67b7ab53651d2e7e6a10898b89","signature":"BUguQsv2ZuHus54HAFzjdJHzZBkygAjKhEeYwSG19tUfUyvvz3worsdQCdAXDNjakJHioSiyxhFiDJrm8XpSXRA"}
+✔ deposits closed by the relay: no intent, no nonce lease and no broadcast of an earlier signed deposit (2232.49217ms)
+✔ durable nonce: [AdvanceNonce, limit, price, deposit], owner then authority as the only signers; the authority signs on send, after Phantom; the intent names the nonce (18.880002ms)
+solana release {"status":200,"nonce":"1373fdcbc3fafb2942b1e216a62dd0c6a36aef49e2c8d71debdd5de4ae098587"}
+solana release {"status":200,"nonce":"1373fdcbc3fafb2942b1e216a62dd0c6a36aef49e2c8d71debdd5de4ae098587"}
+✔ nonce leases: one per holder, fallback when all are held, released on decline and on a failure, re-leased after expiry (36.303066ms)
+✔ a new intent takes the nonce account whose lapsed lease was the same holder's, so it replaces that holder's own deposit (25.619202ms)
+✔ a nonce authority key that does not match the nonce file: no nonce, logged once (9.754914ms)
+✔ /solana/send relays only the exact deposit, with a nonce account from the nonce file (41.50941ms)
+✔ re-send loops are capped per kind; a durable re-send continues while its lease is held and its nonce unchanged (357.489439ms)
+✔ durable re-send loops cannot use up the blockhash budget, and stop after their time bound (712.665919ms)
+✔ a re-send loop stops once deposits close (222.982018ms)
+solana intent {"status":200,"nonce":"fe389265a67737986590daf8fe96fb8b5d749a9406346c96545164050cdcbf52","durable":false}
+solana send {"status":200,"nonce":"fe389265a67737986590daf8fe96fb8b5d749a9406346c96545164050cdcbf52","signature":"2gC2Xtp4W7BYuzs7MHSkKBU18u73yrEvPGfdmvgJeCfS5Q5NqV1Ji8q6JULuZu14or7kQVeLbxpDHWfSsUC14pwJ"}
+✔ viaProxy authenticates readiness, intent, send and background rechecks only at the wallet origin (12419.585688ms)
+solana recovery {"status":503,"code":"solana_bridge_unavailable","nonce":"4646464646464646464646464646464646464646464646464646464646464646"}
+✔ durable recovery: expired only when the finalized nonce moved past the signed value and no receipt exists (1.313401ms)
+✔ /solana/send: a wallet-added compute budget passes on the one-signer path within the caps; AdvanceNonce stays first (37.907463ms)
+✔ /solana/send: Lighthouse assertions pass on the one-signer path as signed; another program or a changed privilege is refused (86.632578ms)
+solana readiness {"status":503,"code":"solana_bridge_unavailable"}
+solana readiness {"status":503,"code":"solana_bridge_unavailable"}
+solana intent {"status":503,"code":"solana_bridge_unavailable"}
+solana readiness {"status":503,"code":"solana_bridge_unavailable"}
+solana release {"status":200,"nonce":"1111111111111111111111111111111111111111111111111111111111111111"}
+✔ the server price is at least 100,000 micro-lamports, the larger of the median fee on the deposit's accounts and a percentile of all recent fees, clamped, or the minimum when unread (20.127009ms)
+✔ Task Node pins the vault program and mint itself: a relay host naming others is refused (2.208421ms)
+solana release {"status":200,"nonce":"b76eec15f092480bffe60b2d6d70603a5ad0c625436813bd8600a9219554ca8b"}
+solana release {"status":200,"nonce":"b76eec15f092480bffe60b2d6d70603a5ad0c625436813bd8600a9219554ca8b"}
+solana release {"status":200,"nonce":"b76eec15f092480bffe60b2d6d70603a5ad0c625436813bd8600a9219554ca8b"}
+solana release {"status":200,"nonce":"b76eec15f092480bffe60b2d6d70603a5ad0c625436813bd8600a9219554ca8b"}
+✔ X-Tasknode-Account: a browser session's header is ignored; the relay service's names the holder; Task Node forwards its own session (5.752457ms)
+✔ leases: a sent lease survives a new intent and a release, and the re-send loop and recovery follow this intent only (16.609303ms)
+solana intent {"status":503,"code":"solana_bridge_unavailable"}
+solana send {"status":503,"code":"solana_bridge_unavailable","nonce":"1212121212121212121212121212121212121212121212121212121212121212"}
+solana intent {"status":503,"code":"solana_bridge_unavailable"}
+solana send {"status":503,"code":"solana_bridge_unavailable","nonce":"1212121212121212121212121212121212121212121212121212121212121212"}
+solana readiness {"status":503,"code":"solana_bridge_unavailable"}
+solana intent {"status":503,"code":"solana_bridge_unavailable"}
+solana readiness {"status":503,"code":"solana_bridge_unavailable"}
+solana intent {"status":503,"code":"solana_bridge_unavailable"}
+solana readiness {"status":503,"code":"solana_bridge_unavailable"}
+solana intent {"status":503,"code":"solana_bridge_unavailable"}
+solana intent {"status":400,"code":"invalid_solana_request"}
+solana recovery {"status":400,"code":"solana_bridge_unavailable","nonce":"0101010101010101010101010101010101010101010101010101010101010101"}
+solana readiness {"status":503,"code":"solana_bridge_unavailable"}
+solana intent {"status":503,"code":"solana_bridge_unavailable"}
+solana readiness {"status":503,"code":"solana_bridge_unavailable"}
+solana intent {"status":503,"code":"solana_bridge_unavailable"}
+solana readiness {"status":503,"code":"solana_bridge_unavailable"}
+solana intent {"status":503,"code":"solana_bridge_unavailable"}
+solana intent {"status":400,"code":"invalid_solana_request"}
+solana recovery {"status":400,"code":"solana_bridge_unavailable","nonce":"0101010101010101010101010101010101010101010101010101010101010101"}
+solana readiness {"status":503,"code":"solana_bridge_unavailable"}
+solana intent {"status":503,"code":"solana_bridge_unavailable"}
+solana readiness {"status":503,"code":"solana_bridge_unavailable"}
+solana intent {"status":503,"code":"solana_bridge_unavailable"}
+solana readiness {"status":503,"code":"solana_bridge_unavailable"}
+solana intent {"status":503,"code":"solana_bridge_unavailable"}
+solana intent {"status":400,"code":"invalid_solana_request"}
+solana recovery {"status":400,"code":"solana_bridge_unavailable","nonce":"0101010101010101010101010101010101010101010101010101010101010101"}
+solana readiness {"status":503,"code":"solana_bridge_unavailable"}
+solana intent {"status":503,"code":"solana_bridge_unavailable"}
+solana readiness {"status":503,"code":"solana_bridge_unavailable"}
+solana intent {"status":503,"code":"solana_bridge_unavailable"}
+solana readiness {"status":503,"code":"solana_bridge_unavailable"}
+solana intent {"status":503,"code":"solana_bridge_unavailable"}
+solana intent {"status":400,"code":"invalid_solana_request"}
+solana recovery {"status":400,"code":"solana_bridge_unavailable","nonce":"0101010101010101010101010101010101010101010101010101010101010101"}
+solana readiness {"status":503,"code":"solana_bridge_unavailable"}
+solana intent {"status":503,"code":"solana_bridge_unavailable"}
+solana readiness {"status":503,"code":"solana_bridge_unavailable"}
+solana intent {"status":503,"code":"solana_bridge_unavailable"}
+solana readiness {"status":503,"code":"solana_bridge_unavailable"}
+solana intent {"status":503,"code":"solana_bridge_unavailable"}
+solana intent {"status":400,"code":"invalid_solana_request"}
+solana recovery {"status":503,"code":"solana_bridge_unavailable","nonce":"0101010101010101010101010101010101010101010101010101010101010101"}
+solana readiness {"status":503,"code":"solana_bridge_unavailable"}
+solana intent {"status":503,"code":"solana_bridge_unavailable"}
+solana readiness {"status":503,"code":"solana_bridge_unavailable"}
+solana intent {"status":503,"code":"solana_bridge_unavailable"}
+solana readiness {"status":503,"code":"solana_bridge_unavailable"}
+solana intent {"status":503,"code":"solana_bridge_unavailable"}
+solana intent {"status":400,"code":"invalid_solana_request"}
+solana recovery {"status":503,"code":"solana_bridge_unavailable","nonce":"0101010101010101010101010101010101010101010101010101010101010101"}
+solana readiness {"status":503,"code":"solana_bridge_unavailable"}
+solana intent {"status":503,"code":"solana_bridge_unavailable"}
+solana readiness {"status":503,"code":"solana_bridge_unavailable"}
+solana intent {"status":503,"code":"solana_bridge_unavailable"}
+solana readiness {"status":503,"code":"solana_bridge_unavailable"}
+solana intent {"status":503,"code":"solana_bridge_unavailable"}
+solana intent {"status":400,"code":"invalid_solana_request"}
+solana recovery {"status":503,"code":"solana_bridge_unavailable","nonce":"0101010101010101010101010101010101010101010101010101010101010101"}
+solana readiness {"status":503,"code":"solana_bridge_unavailable"}
+solana intent {"status":503,"code":"solana_bridge_unavailable"}
+solana readiness {"status":503,"code":"solana_bridge_unavailable"}
+solana intent {"status":503,"code":"solana_bridge_unavailable"}
+solana readiness {"status":503,"code":"solana_bridge_unavailable"}
+solana intent {"status":503,"code":"solana_bridge_unavailable"}
+solana intent {"status":400,"code":"invalid_solana_request"}
+solana recovery {"status":503,"code":"solana_bridge_unavailable","nonce":"0101010101010101010101010101010101010101010101010101010101010101"}
+solana readiness {"status":503,"code":"solana_bridge_unavailable"}
+solana intent {"status":503,"code":"solana_bridge_unavailable"}
+solana readiness {"status":503,"code":"solana_bridge_unavailable"}
+solana intent {"status":503,"code":"solana_bridge_unavailable"}
+solana readiness {"status":503,"code":"solana_bridge_unavailable"}
+solana intent {"status":503,"code":"solana_bridge_unavailable"}
+solana intent {"status":400,"code":"invalid_solana_request"}
+solana recovery {"status":503,"code":"solana_bridge_unavailable","nonce":"0101010101010101010101010101010101010101010101010101010101010101"}
+solana readiness {"status":503,"code":"solana_bridge_unavailable"}
+solana intent {"status":503,"code":"solana_bridge_unavailable"}
+solana readiness {"status":503,"code":"solana_bridge_unavailable"}
+solana intent {"status":503,"code":"solana_bridge_unavailable"}
+solana readiness {"status":503,"code":"solana_bridge_unavailable"}
+solana intent {"status":503,"code":"solana_bridge_unavailable"}
+solana intent {"status":400,"code":"invalid_solana_request"}
+solana recovery {"status":503,"code":"solana_bridge_unavailable","nonce":"0101010101010101010101010101010101010101010101010101010101010101"}
+✔ recovery reads the receipt at or after the slot of the nonce read (1.534594ms)
+✔ the Solana client moves to the next provider when one is slow, down or refuses a method (0.897193ms)
+✔ testnet-1 refuses misconfigured vaults before any upstream request (0.646285ms)
+✔ each chain candidate is trimmed and both hops reject unknown chains, old vaults and short recipients (6.741028ms)
+solana intent {"status":503,"code":"solana_bridge_unavailable"}
+solana send {"status":400,"code":"solana_deposit_shape_mismatch","nonce":"1212121212121212121212121212121212121212121212121212121212121212"}
+solana intent {"status":503,"code":"solana_bridge_unavailable"}
+solana send {"status":400,"code":"solana_deposit_shape_mismatch","nonce":"1212121212121212121212121212121212121212121212121212121212121212"}
+solana intent {"status":503,"code":"solana_bridge_unavailable"}
+solana send {"status":400,"code":"solana_deposit_shape_mismatch","nonce":"1212121212121212121212121212121212121212121212121212121212121212"}
+solana intent {"status":503,"code":"solana_bridge_unavailable"}
+solana send {"status":400,"code":"solana_deposit_shape_mismatch","nonce":"1212121212121212121212121212121212121212121212121212121212121212"}
+solana intent {"status":503,"code":"solana_bridge_unavailable"}
+solana send {"status":200,"nonce":"1212121212121212121212121212121212121212121212121212121212121212","signature":"5f5r5AjuFd8WwUagQSztAgufUCE6rdYhXmjU5rtnBPsxmfC5fFCUGiqQCcQZmAfFzuo6gyYYm616Roc1HEhREX5"}
+solana intent {"status":200,"nonce":"1212121212121212121212121212121212121212121212121212121212121212","durable":false}
+solana send {"status":200,"nonce":"1212121212121212121212121212121212121212121212121212121212121212","signature":"5f5r5AjuFd8WwUagQSztAgufUCE6rdYhXmjU5rtnBPsxmfC5fFCUGiqQCcQZmAfFzuo6gyYYm616Roc1HEhREX5"}
+✔ gateway validates actual intent and signed wire bytes despite pinned relay metadata (30.069956ms)
+solana jobs {"status":502,"code":"solana_bridge_unavailable","signature":"5f5r5AjuFd8WwUagQSztAgufUCE6rdYhXmjU5rtnBPsxmfC5fFCUGiqQCcQZmAfFzuo6gyYYm616Roc1HEhREX5"}
+solana jobs {"status":502,"code":"solana_bridge_unavailable","signature":"5f5r5AjuFd8WwUagQSztAgufUCE6rdYhXmjU5rtnBPsxmfC5fFCUGiqQCcQZmAfFzuo6gyYYm616Roc1HEhREX5"}
+solana jobs {"status":502,"code":"solana_bridge_unavailable","signature":"5f5r5AjuFd8WwUagQSztAgufUCE6rdYhXmjU5rtnBPsxmfC5fFCUGiqQCcQZmAfFzuo6gyYYm616Roc1HEhREX5"}
+solana jobs {"status":502,"code":"solana_bridge_unavailable","signature":"5f5r5AjuFd8WwUagQSztAgufUCE6rdYhXmjU5rtnBPsxmfC5fFCUGiqQCcQZmAfFzuo6gyYYm616Roc1HEhREX5"}
+solana jobs {"status":502,"code":"solana_bridge_unavailable","signature":"5f5r5AjuFd8WwUagQSztAgufUCE6rdYhXmjU5rtnBPsxmfC5fFCUGiqQCcQZmAfFzuo6gyYYm616Roc1HEhREX5"}
+solana jobs {"status":502,"code":"solana_bridge_unavailable","signature":"5f5r5AjuFd8WwUagQSztAgufUCE6rdYhXmjU5rtnBPsxmfC5fFCUGiqQCcQZmAfFzuo6gyYYm616Roc1HEhREX5"}
+solana jobs {"status":202,"signature":"5f5r5AjuFd8WwUagQSztAgufUCE6rdYhXmjU5rtnBPsxmfC5fFCUGiqQCcQZmAfFzuo6gyYYm616Roc1HEhREX5","job":"0x1111111111111111111111111111111111111111111111111111111111111111"}
+✔ viaProxy never falls back for proof jobs and authenticates create and status (3.656395ms)
+✔ default and explicitly legacy accounts keep postfiatd and legacy writes with the pinned bridge enabled (4.326225ms)
+✔ exact signed envelope and confirmed bound literal receipt recover with reads only (2.398268ms)
+✔ any changed signature, key, sequence, source or operation cannot recover (0.790252ms)
+✔ domain, tip, block, receipt identity and confirmation must match (1.207642ms)
+✔ multi-transaction batches and absent matches remain uncertain (0.436248ms)
+✔ literal rejection remains rejection, never converted into acceptance (0.275496ms)
+✔ native selected-block mode preserves its explicit lack of full historical replay (0.246432ms)
+✔ recovery requires explicit loopback read configuration and a signed finality request (0.694027ms)
+✔ tx-indexer decodes live-shape postfiat-testnet-1 account_tx pf.ptr v5 memos and projects unified history (5.114735ms)
+✔ tx-indexer supports cursor resume, loop guard, and idempotent upsert with status upgrade (1.073068ms)
+✔ tx-indexer retains read-only v4 pointer decode and can filter onlyV5 (0.872977ms)
+✔ use only the matching current appointment for an Option D account (0.820037ms)
+✔ read the same public-key inventory as the browser and never publish partial totals (1.158398ms)
+✔ P0-1/P0-4: context-publish rejects fabricated L1 submit, wrong sender, wrong memo CID, legacy CID spoof, and honors legacy freeze (201.456165ms)
+✔ P0-2: Governance anchor verifier parses L1 transaction_rows[], fails closed when empty, and confirms only matched anchors (25.373872ms)
+✔ Codex Round 1 P1 regressions: governance fail-closed verifier, Kubo indirect pin veto, non-terminal CID veto, independent Kubo CID vector, freeze prepare/submit (27.401495ms)
+✔ P0-1/GLM P0-3: History port blocks cross-account decryption oracle via request_bundle_cid, recipient mismatch, and unverified DB rows (41.368217ms)
+✔ P0-5: IPFS gateway rejects empty HTTP 200 and tampered bytes, verifies CIDv0 dag-pb & CIDv1 raw, and blocks unpin (34.603628ms)
+✔ P0-6/P0-9/P1-9: Postgres task_projections uses real columns, unpin guards task_events & durable pins, L1 anchor parses transaction_rows[] & height-bounded account_tx (108.638437ms)
+✔ P1-15: tx-indexer preserves multi-leg payment_v2 rows and re-scans mixed-height truncated boundary without dropping rows (2.613141ms)
+✔ 1. bundleCid oracle: task-request and task-generation-worker block untrusted/cross-account CIDs (285.987135ms)
+✔ 2. Option D Task Lifecycle PQ: request contracts accept PQ envelopes, worker emits pf.msg.v1/v5 offers, submission preserves nested offchainPayload (115.422654ms)
+✔ 3. Legacy write 410 gate: blocks legacy task-request, task-actions, task-submission with 410 while NEVER blocking l1_testnet_1 (88.125691ms)
+✔ ZOZ NFT Migration: L1 everyday-key resolver, production relay wiring, pre-burn guard, and ML-DSA-87 browser flow (326.080429ms)
+✔ Solana withdrawal setting defaults closed and requires a loopback HTTP origin (0.841309ms)
+✔ disabled relay returns unavailable without contacting the payout service (67.250264ms)
+✔ the relay looks the recipient up at finalized commitment and allows only a wallet (62.327681ms)
+✔ both authenticated hops validate writes and expose readiness and idempotent payout routes (39.429774ms)
+✔ payout routes act only for an accepted burn owned by the named wallet, with a per-session limit (46.880922ms)
+✔ Solana readiness is served from a one-minute cache and refreshed in the background (2.001068ms)
+✔ wallet proxy offers only the governed testnet series and forwards only the burn ID (14.796287ms)
+✔ a public accepted burn cannot be claimed or read with a spoofed owner or an unlinked session (7.785814ms)
+✔ concurrent registrations and a lost payout response permit only status reads after the first POST (18.761858ms)
+✔ viaWallet authenticates readiness, submission and retry status, and persists the relay claim (7.256961ms)
+✔ wallet proxy rejects unsafe origins, credentials, malformed replies and token echoes with a 45s deadline (2.887455ms)
+✔ wallet proxy allowlists reasons and estimates on both readiness and individual withdrawals (8.263835ms)
+✔ the direct service and relay carry safe hints on 503, registration and status (24.675208ms)
+✔ wallet status forwards only an explicit reconciliation flag and public payout fields (0.950875ms)
+✔ B7 connect shows the unlocked pf recipient and mainnet USDC balance/allowance (14.578599ms)
+✔ B10 missing anchor and unreachable readiness prevent ALL sends, even invoked directly (28.697505ms)
+✔ stale readiness and account switch are rechecked before signing (5.755151ms)
+✔ amount input rejects overflow, negative, exponent, zero and precision loss (0.219201ms)
+✔ gateway rejects unauthenticated, cross-origin and custody fields; upstream failure is closed (19.825703ms)
+✔ B8 reload resumes identical job and displays seven persisted stages (11.373565ms)
+✔ B9 exact child asset read, zero truth, unavailable/missing/malformed balance stays unverified (9.773271ms)
+✔ B7 gateway forwards only the fixed bridge paths and public request, without browser credentials (58.502165ms)
+✔ reload with tx: null can be discarded, which re-enables a new deposit (55.390872ms)
+✔ a wrong recovery hash is refused and not stored (10.674211ms)
+✔ a matching recovery hash is accepted, and replaces a stored hash that has no job (9.179996ms)
+✔ a record with a bridge job is never discarded (15.663696ms)
+✔ recovery area stays hidden while a valid hash waits, and appears once the deposit is stuck (56.696637ms)
+✔ an older server or stale tab prompts a reload before Phantom opens (31.713589ms)
+✔ Phantom opens only for the exact deposit transaction the request describes (88.062036ms)
+✔ the signature returned by /solana/send must be the one in the bytes Phantom signed (9.630406ms)
+✔ a decline in Phantom gives the nonce lease back; recovery sends the signed nonce (9.392357ms)
+✔ Solana send refused because deposits closed: the saved deposit is cleared and the closed message is kept (8.595475ms)
+✔ Phantom may replace or add the compute budget of a one-signer deposit within the caps; it is sent as signed (30.009129ms)
+✔ Phantom's signed bytes are checked before /send: a mismatch is refused, the record dropped and the lease given back (76.185662ms)
+✔ Phantom's Lighthouse assertions pass on the one-signer path and are sent as signed; anything else is refused (80.139166ms)
+Not the vault deposit: unreadable Phantom reply { unreadable: true }
+✔ an unreadable Phantom reply and a /send shape refusal give the lease back and drop the record (11.115375ms)
+✔ a signed durable deposit that never landed: recovery re-sends its copy while the lease is held, then ends once the lease is gone (13.502927ms)
+✔ a durable deposit the server no longer holds is checked slowly for a day, and ends only when its nonce moved or the day is over (1.515636ms)
+✔ a failing read after the day ends the row (1.138337ms)
+✔ a read after the day that returns a signature continues to the proof job (0.645874ms)
+✔ the set-aside list keeps at most 10 deposits by dropping ended ones, then ones past their day, never one that can still land (0.31767ms)
+✔ testnet-1 rejects a matching wrong program in readiness and intent before Phantom (3.478136ms)
+✔ browser pins custody in wire bytes and rejects short recipients and old saved deposits before signing or resend (6.077687ms)
+✔ browser readiness and recovery fail closed on malformed chains even with matching server metadata (335.603768ms)
+✔ a payment is distinct from settlement and a stopped or unverified job never completes (1.395705ms)
+✔ paid requires a valid signature, positive amount and no reconciliation hold (28.341068ms)
+✔ only one matching, fully settled PFUSDC redemption counts (0.468296ms)
+✔ completion refresh is isolated by account, wallet and chain, with no legacy subscription (5.79434ms)
+✔ a refusal at the opening is asked again after 15, 30 and 60 seconds until the route is ready (15.73286ms)
+✔ a failed refresh without window data keeps the last window and keeps asking (9.616856ms)
+✔ coincident stale, boundary and foreground triggers share one request, then wait the minimum gap (6.905016ms)
+✔ without a window the hook sets no timer, adds no listener and asks nothing (4.953281ms)
+✔ an answer's authority ends when either clock reaches the limit, or a clock reads earlier than at the start or not at all (2.719302ms)
+✔ closed outside the window: the daily hours, local hours and the time to the next opening (12.270288ms)
+✔ open inside the window: until when, in UTC and local time (0.630471ms)
+✔ closed inside the window: no opening time is promised (0.166331ms)
+✔ no window, or a malformed one, adds no text (0.203036ms)
+✔ local hours follow the reader's time zone, including summer time (0.406343ms)
+✔ waiting time in words (0.142325ms)
+✔ local hours are those of the occurrence the sentence names, across both summer-time changes (0.837903ms)
+✔ the countdown advances from the server's clock with the monotonic browser clock (0.635669ms)
+✔ an open answer stops saying Open now at closing and once it is older than ten minutes (0.434936ms)
+✔ a fresh readiness answer or refusal replaces the stored one, so a refusal removes Open now (0.406643ms)
+✔ the screens wake at the next opening, or at the closing while open (0.104527ms)
+✔ a failed read without an answer keeps the last good window for the hours and drops only Open now (0.461786ms)
+✔ Solana withdrawal: an older ready refresh after a newer refusal does not bring the form back (57.989782ms)
+✔ Solana withdrawal: an older refusal after a newer ready answer does not take the form away (14.248021ms)
+✔ Solana withdrawal: an older answer with a window after a newer answer without one brings back neither (25.46601ms)
+✔ Solana withdrawal: a Review whose answer is older than an applied one stops quietly (12.054392ms)
+✔ Ethereum withdrawal: an older answer with a window after a newer answer without one brings back neither (12.402717ms)
+✔ the order consults nothing until a window is involved: every completion applies, in any order (0.317639ms)
+✔ without a window, the Solana deposit screen (ready) behaves as on origin/main (29.839928ms)
+✔ without a window, the Solana withdrawal screen (ready) behaves as on origin/main (17.713278ms)
+✔ without a window, the Solana deposit screen (refused) behaves as on origin/main (26.868316ms)
+✔ without a window, the Solana withdrawal screen (refused) behaves as on origin/main (12.60972ms)
+✔ without a window, the Solana deposit screen (failed) behaves as on origin/main (20.837666ms)
+✔ without a window, the Solana withdrawal screen (failed) behaves as on origin/main (21.044277ms)
+✔ without a window, Solana withdrawal Review with a refused answer behaves as on origin/main (18.642985ms)
+✔ without a window, Ethereum withdrawal Review with a refused answer behaves as on origin/main (18.0465ms)
+✔ without a window, Solana withdrawal Review with a failed answer behaves as on origin/main (17.558955ms)
+✔ without a window, Ethereum withdrawal Review with a failed answer behaves as on origin/main (19.318203ms)
+✔ SolanaWithdraw review: a newer closed answer while it waits at readiness stops it before the confirmation or a send (14.869859ms)
+✔ SolanaWithdraw review: a newer closed answer while it waits at recipient stops it before the confirmation or a send (9.5535ms)
+✔ SolanaWithdraw review: a newer closed answer while it waits at quote stops it before the confirmation or a send (8.677483ms)
+✔ SolanaWithdraw confirm: a newer closed answer while it waits at readiness stops it before the confirmation or a send (19.988879ms)
+✔ SolanaWithdraw confirm: a newer closed answer while it waits at recipient stops it before the confirmation or a send (21.036159ms)
+✔ SolanaWithdraw confirm: a newer closed answer while it waits at lock stops it before the confirmation or a send (22.577238ms)
+✔ SolanaWithdraw confirm: a newer closed answer while it waits at sign stops it before the confirmation or a send (10.464774ms)
+✔ EthereumWithdraw review: a newer closed answer while it waits at readiness stops it before the confirmation or a send (7.772534ms)
+✔ EthereumWithdraw review: a newer closed answer while it waits at quote stops it before the confirmation or a send (6.885355ms)
+✔ EthereumWithdraw confirm: a newer closed answer while it waits at start stops it before the confirmation or a send (7.849189ms)
+✔ EthereumWithdraw confirm: a newer closed answer while it waits at sign stops it before the confirmation or a send (7.02768ms)
+✔ SolanaWithdraw review: a newer open answer after a newer closed one does not bring back the review it stopped (10.814141ms)
+✔ SolanaWithdraw review: a newer open answer alone does not stop it (11.40322ms)
+✔ EthereumWithdraw review: a newer open answer after a newer closed one does not bring back the review it stopped (8.948547ms)
+✔ EthereumWithdraw review: a newer open answer alone does not stop it (8.038484ms)
+✔ Solana destination preserves every owner byte, including leading zeroes (3.226056ms)
+✔ a program-derived address, including every associated token account, is refused before any lookup (18.887018ms)
+✔ the relay lookup decides before a burn is built, and a failed lookup refuses (28.219284ms)
+✔ a Phantom-supplied address passes the same checks (2.577828ms)
+✔ only a missing account or a System-owned non-program account is a wallet (0.254274ms)
+✔ the burn's series, bucket and issuer come from the wallet's own chain row, and readiness must name that row (0.717742ms)
+✔ burn limits enforce six decimals, exact integers, balance and reserve (1.108422ms)
+✔ the bundled L1 signer preserves the reviewed Solana burn and submits it once to a stub (46.837871ms)
+✔ the burn ID is saved as soon as the chain names it, even when the receipt never arrives (69.372695ms)
+✔ the wallet's own accepted burns are listed from its chain history so any of them can be tracked (0.672204ms)
+✔ payout registration and status name the signed-in wallet (1.39885ms)
+✔ the Solana option is offered only when the relay says the switch is on (0.973989ms)
+✔ withdrawal pauses use local instructions, even on 503, and ignore unknown codes (4.147856ms)
+✔ only a missed estimate is late, independently of polling backoff (0.567967ms)
+✔ amounts typed without a leading or trailing digit are accepted (0.221514ms)
+✔ second release: each covered batch the wallet holds is an option and one burn spends one batch (1.602327ms)
+✔ the withdrawal snapshot hands the screen the proving window of a closed or refused readiness answer (0.956532ms)
+✔ changeSlot without Web Locks makes manual changes and refuses a claim by rejection (0.57671ms)
+✔ settlement backs off, pauses in hidden tabs and panels, stops on time and rechecks only the redemption (15.034527ms)
+✔ an absent redemption stops after one hour even across a panel switch (10.920261ms)
+✔ unmount during a settlement read prevents any further checks (1.53174ms)
+✔ Activity keeps one channel, interval and visibility listener through repeated loads (3.339838ms)
+✔ payout polls keep a stable deadline and suppress timing while offline or paid (6.349687ms)
+✔ SolanaWithdraw: a newer closed answer while the send waits for its connection sends nothing and says nothing (74.532339ms)
+✔ EthereumWithdraw: a newer closed answer while the send waits for its connection sends nothing and says nothing (27.105032ms)
+✔ SolanaWithdraw: a burn sent before a newer closed answer is still tracked (21.256482ms)
+✔ SolanaWithdraw: a rejection of a sent burn is shown after a newer closed answer (15.162229ms)
+✔ SolanaWithdraw: a stopped Confirm keeps another pending claim that another tab saved (15.929517ms)
+✔ SolanaWithdraw: a stopped Confirm keeps an accepted burn id that another tab saved (18.442728ms)
+✔ SolanaWithdraw: "I verified that no burn was accepted" keeps a burn id another tab saved since (12.516178ms)
+✔ SolanaWithdraw: a sent burn does not overwrite a burn id another tab saved meanwhile, and stays visible (18.743942ms)
+✔ SolanaWithdraw: a stopped Confirm's cleanup keeps a burn id another tab saves between the comparison and the removal (14.250194ms)
+✔ SolanaWithdraw: a sent burn's id does not overwrite a burn id another tab saves between the comparison and the save, and stays visible (17.021384ms)
+✔ SolanaWithdraw: "I verified that no burn was accepted" keeps a burn id another tab saves between the comparison and the removal (8.535374ms)
+✔ SolanaWithdraw: a burn id the browser cannot save stays on the screen (14.51298ms)
+✔ SolanaWithdraw review: a newer open answer while it waits at readiness does not drop it (18.109255ms)
+✔ SolanaWithdraw review: a newer open answer while it waits at balance does not drop it (15.578607ms)
+✔ EthereumWithdraw review: a newer open answer while it waits at readiness does not drop it (11.186352ms)
+✔ SolanaWithdraw confirm: a newer open answer while it waits at readiness does not drop it (13.778031ms)
+✔ EthereumWithdraw: Confirm after the closing reads readiness again instead of trusting the Review's answer (13.383747ms)
+✔ SolanaWithdraw: an answer that expires during signing sends nothing and asks for a fresh Review (16.808733ms)
+✔ SolanaWithdraw: an answer that expires during a six-second connection wait sends nothing and asks for a fresh Review (10.972976ms)
+✔ SolanaWithdraw: an answer that expires during signing past the ten-minute limit sends nothing and asks for a fresh Review (10.732177ms)
+✔ EthereumWithdraw: an answer that expires during signing sends nothing and asks for a fresh Review (9.088999ms)
+✔ EthereumWithdraw: an answer that expires during a six-second connection wait sends nothing and asks for a fresh Review (10.789594ms)
+✔ EthereumWithdraw: an answer that expires during signing past the ten-minute limit sends nothing and asks for a fresh Review (8.590358ms)
+✔ SolanaWithdraw: a Confirm whose answer arrives after the closing sends nothing (9.389733ms)
+✔ EthereumWithdraw: a Review whose answer arrives after the closing does not let Confirm send (7.668742ms)
+✔ EthereumWithdraw: a Confirm re-read whose answer arrives after the closing sends nothing (11.329529ms)
+✔ SolanaWithdraw: a sleep with the monotonic clock standing still while Confirm waits at readiness sends nothing (17.928472ms)
+✔ SolanaWithdraw: a sleep with the monotonic clock standing still and the wall clock is moved back an hour while Confirm waits at readiness sends nothing (17.078099ms)
+✔ SolanaWithdraw: a sleep with the monotonic clock standing still and an hour-fast wall clock is corrected while Confirm waits at readiness sends nothing (13.117886ms)
+✔ SolanaWithdraw: a sleep with the monotonic clock standing still while Confirm waits at sign sends nothing (14.627553ms)
+✔ SolanaWithdraw: a sleep with the monotonic clock standing still and the wall clock is moved back an hour while Confirm waits at sign sends nothing (12.757192ms)
+✔ SolanaWithdraw: a sleep with the monotonic clock standing still and an hour-fast wall clock is corrected while Confirm waits at sign sends nothing (13.780205ms)
+✔ SolanaWithdraw: a sleep with the monotonic clock standing still while Confirm waits at connect sends nothing (17.268597ms)
+✔ SolanaWithdraw: a sleep with the monotonic clock standing still and the wall clock is moved back an hour while Confirm waits at connect sends nothing (13.443497ms)
+✔ SolanaWithdraw: a sleep with the monotonic clock standing still and an hour-fast wall clock is corrected while Confirm waits at connect sends nothing (10.701106ms)
+✔ EthereumWithdraw: a sleep with the monotonic clock standing still while Confirm waits at readiness sends nothing (8.637327ms)
+✔ EthereumWithdraw: a sleep with the monotonic clock standing still and the wall clock is moved back an hour while Confirm waits at readiness sends nothing (8.634894ms)
+✔ EthereumWithdraw: a sleep with the monotonic clock standing still and an hour-fast wall clock is corrected while Confirm waits at readiness sends nothing (10.34301ms)
+✔ EthereumWithdraw: a sleep with the monotonic clock standing still while Confirm waits at sign sends nothing (7.616499ms)
+✔ EthereumWithdraw: a sleep with the monotonic clock standing still and the wall clock is moved back an hour while Confirm waits at sign sends nothing (8.205837ms)
+✔ EthereumWithdraw: a sleep with the monotonic clock standing still and an hour-fast wall clock is corrected while Confirm waits at sign sends nothing (7.689768ms)
+✔ EthereumWithdraw: a sleep with the monotonic clock standing still while Confirm waits at connect sends nothing (9.026114ms)
+✔ EthereumWithdraw: a sleep with the monotonic clock standing still and the wall clock is moved back an hour while Confirm waits at connect sends nothing (9.016084ms)
+✔ EthereumWithdraw: a sleep with the monotonic clock standing still and an hour-fast wall clock is corrected while Confirm waits at connect sends nothing (12.405571ms)
+✔ EthereumWithdraw: a sleep between Review and Confirm reads readiness again and sends nothing after the closing (9.291755ms)
+✔ EthereumWithdraw: a sleep and the wall clock is moved back an hour between Review and Confirm reads readiness again and sends nothing after the closing (9.545672ms)
+✔ EthereumWithdraw: a sleep and an hour-fast wall clock is corrected between Review and Confirm reads readiness again and sends nothing after the closing (7.707826ms)
+✔ SolanaWithdraw: a wall clock moved back an hour leaves the monotonic limit in force (10.363352ms)
+✔ SolanaWithdraw: both clocks running forward inside the limit send the burn as before (13.014731ms)
+✔ EthereumWithdraw: both clocks running forward inside the limit send the burn as before (9.597185ms)
+✔ SolanaWithdraw without Web Locks: "Track this burn" behaves as on b24a7c1 (12.122866ms)
+✔ SolanaWithdraw without Web Locks: "I verified that no burn was accepted" behaves as on b24a7c1 (12.230969ms)
+✔ SolanaWithdraw without Web Locks: Confirm still needs the lock and burns nothing, as on b24a7c1 (17.12515ms)
+✔ SolanaWithdraw: without a window, Review and Confirm behave as on b24a7c1 (20.941507ms)
+✔ EthereumWithdraw: without a window, Review and Confirm behave as on b24a7c1 (17.758646ms)
+✔ SolanaWithdraw without a window, intended difference from b24a7c1: a burn id another tab saves during the receipt wait is kept (24.108574ms)
+✔ SolanaWithdraw without a window, intended difference from b24a7c1: "I verified that no burn was accepted" keeps a burn id another tab saved since (12.174258ms)
+✔ without a window, Review with a returned refusal behaves as on origin/main (42.191007ms)
+✔ without a window, Review with a thrown error behaves as on origin/main (28.072127ms)
+✔ a fresh refusal from Review replaces Open now on the Ethereum withdrawal screen (41.580327ms)
+✔ amount trims to the requested decimals without rounding (1.043233ms)
+✔ identifiers shorten only when long hex (0.980039ms)
+✔ user-facing errors avoid redemption wording (0.288264ms)
+✔ portfolio groups PFUSDC family and bridged series, B23 by configured id (0.272902ms)
+✔ peer market reads its own asset without a B23 reserve and binds precision and issuer (1.945224ms)
+✔ peer fills verify exact balances and unchanged supply with no cash-in reserve (0.763141ms)
+✔ registry is authenticated, read-only and requires explicit selection (0.479283ms)
+✔ split credits only proven and attested value; controlled stays reported (1.460623ms)
+✔ split rounding totals 100%, exact above safe integer range, invalid totals fail closed (0.230738ms)
+✔ freshness uses stricter positive block limit, inclusive boundary, zero means disabled (0.328466ms)
+✔ finalized epochs are ordered; pending readings cannot change price or TVL (0.262896ms)
+✔ depth excludes closed, expired and wrong-pair offers and discloses truncation (0.257798ms)
+✔ wallet values each NAVCoin using its own NAV, including zero holdings without NAV (0.252821ms)
+✔ live re-read updates finalized NAV and trust; a failed book does not hide NAV (0.711974ms)
+✔ gallery TVL ordering compares dollars across valuation scales (0.183366ms)
+✔ an SP1 reserve price is usable through 100 blocks after its observation (1.456627ms)
+✔ a shorter snapshot age still wins; zero or missing limits do not lift the window (0.146501ms)
+✔ a reading without its observation block has no known age and cannot be traded on (0.361505ms)
+✔ coins with another verifier keep their own limits and are never blocked here (0.196957ms)
+✔ creation and cash-in stop three blocks before the network stops taking the price (1.06079ms)
+✔ a cash-in stops with the price: no quote, and no signature on a quote reviewed earlier (3.236432ms)
+✔ the browser's context envelope is the one the server verifies and Task Node can read (344.587154ms)
+✔ the shared envelope sealer still gives the document-grant envelope its own header and errors (21.318014ms)
+✔ the pointer memo the wallet builds is the server's, byte for byte (0.92156ms)
+✔ the browser's order digest is the id the chain files a FastPay payment under (17.91371ms)
+✔ Publish on the new chain: config, seal, prepare, FastPay pointer, submit; one payment, nothing sent on a mismatch (1152.495358ms)
+✔ custody fields, nested serialized fields and registered secrets cannot leave browser (2.170664ms)
+✔ durable transfer and signed apply quorum five of six (119.156567ms)
+✔ durable transfer and signed apply quorum seventeen of twenty-five (388.957553ms)
+✔ forged vote and substituted voter leave four of six (50.895487ms)
+✔ ambiguous enqueue retains recovery without announcing finality (55.814376ms)
+✔ local storage failure blocks enqueue (4.624159ms)
+✔ stalled recovery survives reload and retries identical bytes without another vote (168.92939ms)
+✔ signed apply quorum rejects duplicate signer (105.34554ms)
+✔ signed apply quorum rejects forged signature (94.007824ms)
+✔ signed apply quorum rejects wrong certificate (117.317488ms)
+✔ signed apply quorum rejects short quorum (112.646026ms)
+✔ older proxy receives only standard two-round apply (74.105395ms)
+✔ an apply that never answers stalls after 15 seconds and keeps its certificate (70.802393ms)
+✔ recovery rejects tampered local bytes before replay (78.168493ms)
+✔ disabled certificate mode ignores durable advertisement (61.210655ms)
+✔ 17 ML-DSA-87 votes survive durable enqueue and signed apply acknowledgement checks (459.478672ms)
+✔ recovery accepts all 25 distinct, verified votes for a 17-vote threshold (886.477213ms)
+✔ Send shows Final (certified), stalled recovery and Spendable only after verified apply (10.198983ms)
+✔ FastPay v3 bounds: committee quorum, fee floor schedule, and 131,072 B payload cap (1.575937ms)
+✔ balance aggregation computes unified PFT, pagination retry, and needsMerge above 64 objects (1.089363ms)
+✔ 64-input cap rejects fragmented covers and merges only the smallest 64 objects (1.071676ms)
+✔ fee-schedule-v1 §4.3 cert and unwrap fixtures, quantum rounding, object growth and legacy floor (0.428637ms)
+✔ FastPay 5/6 applies only at quorum, with full ML-DSA-87 vote sizes (25.161071ms)
+✔ FastPay 5/7 applies only at quorum, with full ML-DSA-87 vote sizes (12.752565ms)
+✔ FastPay 17/25 applies only at quorum, with full ML-DSA-87 vote sizes (40.72725ms)
+✔ 25-validator merge and unwrap meter 64 inputs and 17 votes even without a fee quote (23.718425ms)
+✔ buildWrapToFastPay, buildFastPayTransfer (with pf.ptr v5 memo), buildFastPayMerge, and buildUnwrapFromFastPay sign with real Option D ML-DSA-87 WASM (22.878979ms)
+✔ executors run wrap, transfer, merge, and unwrap end-to-end and fail closed on quorum shortfall (25.632742ms)
+✔ live postfiat-testnet-1 nested committee and policy-derived capabilities validate and run transfer + unwrap + wrap receipt polling (2022.189333ms)
+✔ waitForAccountSync waits for post-wrap sequence and post-unwrap balance, tolerates transient errors, and times out non-fatally (155.640409ms)
+✔ 17/25 unwrap signs only the order and transports the full certificate (6.18524ms)
+✔ wallet and server default to the testnet-1 genesis and respect runtime precedence (574.499508ms)
+✔ Vite wallet build uses testnet-1 without build args and honors a public override (377.880303ms)
+✔ RpcClient opens a fresh WebSocket after socket drops/closes instead of reusing stale connecting promise (19.392343ms)
+✔ RpcClient discards a CLOSING socket, opens a new socket, and ignores stale close/message events (11.725748ms)
+✔ RpcClient clears connecting promise on onerror and reconnects cleanly on next call (0.68302ms)
+✔ RpcClient rejects cleanly when send throws without auto-retrying mutations, and close aborts in-flight connect (0.537261ms)
+✔ l1ReadRetryDelayMs retries reads once on closed socket but never retries submit mutations, and isL1TransportError classifies transport faults (0.584742ms)
+✔ RpcClient rejects other pending requests immediately when a send failure discards a closed socket (9.944111ms)
+✔ RpcClient onReconnect and onDisconnect fire only for opened sockets and clean up on unsubscribe or close (0.96121ms)
+✔ FastPay order and certificate limits apply to UTF-8 bytes before dispatch (9.64538ms)
+✔ tab RPC contract permits reads and quotes while locked, signed submits only while unlocked (1.06029ms)
+✔ without a guard, a submission sends the same bytes with the same calls as b24a7c1 (27.872786ms)
+✔ a guard that refuses once the connection is established sends nothing (1.375464ms)
+✔ a guard that allows is asked after the connection and just before the bytes leave (1.119699ms)
+✔ certified round, confirmed flag, absent or mismatched receipt are not success (1.04049ms)
+✔ accepted receipt returns; handle is single-use (1.013509ms)
+✔ certified rejected transaction throws and missing receipt stays unverified (7.748549ms)
+✔ changed quote, intent, chain domain and unreviewed quote cannot sign (0.410149ms)
+✔ a retired r11 fee quote on the same chain ID is rejected before signing (0.309056ms)
+✔ exact PFT conversion rejects precision loss, zero, negatives and unsafe amounts (0.288054ms)
+✔ asset signer cannot silently discard new policy fields (0.363969ms)
+✔ flattened signed operation preserves complete reviewed fields and detects omissions (0.704433ms)
+✔ offers submit only through release-2 finality with exact signed parameter and accepted receipt (0.349317ms)
+✔ core.subscribe sends owner_public_key_hex, address, include_assets, and interval_ms=2000 and delivers wallet_update snapshots (24.277713ms)
+✔ core.subscribe re-subscribes after WebSocket drop and reconnect and routes events for the new subscription_id (4.9519ms)
+✔ unsubscribing stops re-subscription on reconnect, removes listeners, and does not reconnect a closed socket to unsubscribe (1.739995ms)
+✔ locking or switching accounts stops event delivery and re-subscription cleanly (1.67041ms)
+✔ core.subscribe auto-reconnects after drop without external RPC traffic and retries a failed resubscribe on the same socket (91.354315ms)
+✔ second socket drop during in-flight resubscription issues only one wallet_subscribe on the replacement socket (121.701374ms)
+✔ late wallet_subscribe acknowledgement after timeout is automatically unsubscribed on the open socket (21.874678ms)
+✔ getBalances discards reads overlapping an in-flight wrap and waits for post-wrap consistency without split-height totals (4.19619ms)
+✔ core.subscribe omits owner_public_key_hex when everyday public key is empty (0.619655ms)
+✔ self unwrap withholds mixed totals until both the credit and spent input are visible (2.49916ms)
+✔ registry discovers each identity and chain terms; metadata cannot override route or capabilities (3.908125ms)
+✔ cross-coin route and quote responses fail closed (0.589148ms)
+✔ selected config has no default; response must match selected asset (19.859317ms)
+✔ portfolio and activity label all coins by asset and route; retired NAV excluded (8.112278ms)
+✔ a newly finalized reading disables primary actions until route pricing catches up (0.912006ms)
+✔ a view-only coin without a quote market has no price comparison (0.191279ms)
+✔ activity puts the latest credits and burns first even without a NAV registry (1.030805ms)
+✔ older chain and archive pages retain ordering, counterparties, units and coverage (0.176877ms)
+✔ six-decimal amounts remain exact and reject unsafe or ambiguous input (1.216746ms)
+✔ configuration permits pending management but never accepts malformed asset IDs (0.401987ms)
+✔ buy pays PFUSDC, sell pays B23, issuer and pre-G1 trading reject (0.499994ms)
+✔ order book Unfilled: receipts, spendable debit, locked funds and remainder reconcile (0.573575ms)
+✔ order book Partially filled: receipts, spendable debit, locked funds and remainder reconcile (0.323618ms)
+✔ order book Filled: receipts, spendable debit, locked funds and remainder reconcile (0.198269ms)
+✔ cancel verifies refunded locked remainder, not a reversed fill (0.302587ms)
+✔ fund raises reserve without minting and fails when supply changes (0.31811ms)
+✔ redemption quote splits full NAV into holder and manager, caps at reserve (0.333714ms)
+✔ redeem requires both receipt credits, both actual credits, supply and reserve deltas (3.639821ms)
+✔ redemption rejects changed policy or stale height before signing (0.339051ms)
+✔ opening plan counts existing supply once and rejects unretired PFDEP / wrong scale (0.812636ms)
+✔ fee intent binds next epochs, current NAV and management; verify actual route update (0.268004ms)
+✔ mock client follows read→quote→read→sign→submit→read and verifies effects (0.880739ms)
+✔ 6/6 finality or rejected receipt cannot pass; failed balance read is not success (9.840424ms)
+✔ account switch and stale review block signing/submission (0.322807ms)
+✔ public equity projection strips private and unrecognized fields (0.364239ms)
+✔ server route rejects unauthenticated, writes and malformed fee without remote calls (0.338019ms)
+✔ snapshot rejects an account mismatch instead of treating other-account data as zero (0.351861ms)
+✔ cash-in rejects a source-series payout when family reserve was reviewed (0.229977ms)
+✔ opening packet rejects stale or fabricated cutoff times (0.176235ms)
+✔ review snapshot bounds simultaneous RPC reads and retries only transient read failures (507.2288ms)
+✔ quote identity must be explicit; a source list alone never selects a market (1.207191ms)
+✔ both sides of book and account offers use exact B23/source pair, excluding reserve and unrelated books (0.770412ms)
+✔ missing B23 and source lines are planned as separate reviewed holder trust_set operations (1.217797ms)
+✔ usable lines skip setup; limited receiving line grows for reviewed amount plus open offer reservations (0.52409ms)
+✔ reserve-only buy explains Deposit & withdraw before any setup or signature; source is required for payment (0.559333ms)
+✔ truncated, frozen, wrong family/issuer, changed setup and unfunded snapshots fail closed (0.66339ms)
+✔ source offer verification never mistakes a family credit for Alice receiving the source asset (1.281523ms)
+✔ creation rounds NAV principal and fee upward, respects exact bounds and source (2.113878ms)
+✔ default switches only beyond a complete book; explicit choice remains UI-owned (0.133862ms)
+✔ reservation, subscription, release and cash-in have exact source-aware deltas (5.949004ms)
+✔ book holdings and mismatched reserve cannot cash in; changed policy fails before signing (3.708824ms)
+✔ accepted execution without confirmation never verifies (0.753477ms)
+✔ insufficient receiving limit offers only setup; funded creation cannot run early (0.458862ms)
+ℹ tests 541
+ℹ suites 0
+ℹ pass 539
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 2
+ℹ todo 0
+ℹ duration_ms 28016.235766

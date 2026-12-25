@@ -1,0 +1,8 @@
+pub const MAX_PRICE_USE_WINDOW: u64 = 100;
+fn window(s: &Snapshot, h: u64, age: u64) -> Check<()> {
+    let elapsed = h
+        .checked_sub(s.observation_not_after)
+        .ok_or_else(|| err(INVALID))?;
+    if elapsed > MAX_PRICE_USE_WINDOW {
+        return Err(err("nav_price_window_expired"));
+    }

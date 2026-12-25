@@ -1,0 +1,14 @@
+✔ an SP1 reserve price is usable through 100 blocks after its observation (1.219259ms)
+✔ a shorter snapshot age still wins; zero or missing limits do not lift the window (0.141814ms)
+✔ a reading without its observation block has no known age and cannot be traded on (0.363628ms)
+✔ coins with another verifier keep their own limits and are never blocked here (0.171338ms)
+✔ creation and cash-in stop three blocks before the network stops taking the price (0.873807ms)
+✔ a cash-in stops with the price: no quote, and no signature on a quote reviewed earlier (3.605747ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 62.809139

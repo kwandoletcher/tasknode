@@ -1,0 +1,3 @@
+list: Within limit | 3,384 blocks old · limit 4,320
+coin: $1.00 | Within limit | 3,384 blocks old · limit 4,320
+profile: Current finalized NAV | Reading age / limit: 3384 / 4320 blocks

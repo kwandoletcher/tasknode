@@ -1,0 +1,13 @@
+price at 6878: usable
+price at 6879: usable
+price at 10168: usable
+create at 6875: allowed
+cash in at 6875: allowed
+facility cash-in at 6875: allowed
+create at 6876: allowed
+cash in at 6876: allowed
+facility cash-in at 6876: allowed
+create at 6879: allowed
+cash in at 6879: allowed
+facility cash-in at 6879: allowed
+sign at 6876 a cash-in reviewed at 6875: allowed

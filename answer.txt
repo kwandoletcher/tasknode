@@ -1,0 +1,7 @@
+chain postfiat-testnet-1, block 10180 at 2026-12-25T05:12:45.991Z
+epoch: 4
+observation_not_after: 6778
+submitted_at_height: 6784
+verifier_kind: sp1-nav-reserve-v1
+max_snapshot_age_blocks: 4320
+max_epoch_gap_blocks: 4320

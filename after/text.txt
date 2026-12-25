@@ -1,0 +1,3 @@
+list: STALE | 3,390 blocks old · expired after block 6,878
+coin: $1.00 | STALE | 3,390 blocks old · expired after block 6,878 | This NAV reading is stale | The network took this price through block 6,878. Coins cannot be created or cashed in at it. NAV may no longer reflect the current backing value.
+profile: Last finalized NAV | Reading age: 3390 blocks | Price usable through: Block 6878 (expired) | Stale reading

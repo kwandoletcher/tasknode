@@ -1,0 +1,10 @@
+PASS: sorted live model, Reported/Proven/Attested split, stale A666, full history, automatic new epoch update without navigation, view-only A666 without dead buttons or cash-in leak, mobile widths, Home gallery entry. Synthetic reads only.
+✔ src/features/wallet/l1/gallery/browser.test.mjs (16995.800525ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 17002.689736

@@ -1,0 +1,13 @@
+price at 6878: usable
+price at 6879: expired
+price at 10168: expired
+create at 6875: allowed
+cash in at 6875: allowed
+facility cash-in at 6875: allowed
+create at 6876: stopped: The network takes this price through block 6878
+cash in at 6876: stopped: The network takes this price through block 6878
+facility cash-in at 6876: stopped: The network takes this price through block 6878
+create at 6879: stopped: The network takes this price through block 6878
+cash in at 6879: stopped: The network takes this price through block 6878
+facility cash-in at 6879: stopped: The network takes this price through block 6878
+sign at 6876 a cash-in reviewed at 6875: stopped: The network takes this price through block 6878

@@ -1,0 +1,4 @@
+`npm run lint`: passed
+`npm run file-size-check`: passed
+`npm run format-check`: passed
+`npm run build`: passed
