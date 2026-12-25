@@ -1,0 +1,9 @@
+tasknode-mcp-smoke: passed
+url-evidence-extraction-smoke: passed
+task-evidence-report-smoke: passed
+offchain-task-lifecycle-smoke: passed
+task-review-integrity-smoke: passed
+task-review-prompts-smoke: passed
+route-auth-policy-smoke: passed
+request-validation-smoke: passed
+identity-sign-in-smoke: passed
