@@ -1,0 +1,77 @@
+name: agent-scores
+on:
+  push:
+    branches: ['ci/agent-reward-outcome*']
+permissions:
+  contents: read
+env:
+  BASE: ef3f704bb6ad240adb9949bdcb0deae1ea446a52
+  PG: postgres://tasknodeofficial:tasknodeofficial@127.0.0.1:5432
+  TASKNODE_DATABASE_ENABLED: "true"
+jobs:
+  proof:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: pgvector/pgvector@sha256:0a07c4114ba6d1d04effcce3385e9f5ce305eb02e56a3d35948a415a52f193ec
+        env:
+          POSTGRES_USER: tasknodeofficial
+          POSTGRES_PASSWORD: tasknodeofficial
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U tasknodeofficial -d postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Upstream main beside the change, two empty databases
+        run: |
+          mkdir logs && git worktree add --quiet --detach ../base "$BASE" && ln -s "$PWD/node_modules" ../base/node_modules
+          cp scripts/agent-reward-outcome-postgres-smoke.mjs ../base/scripts/
+          psql "$PG/postgres" -v ON_ERROR_STOP=1 -c 'CREATE DATABASE red_test' -c 'CREATE DATABASE green_test'
+      - name: Unmodified main fails the test, an agent gets null for a paid task
+        working-directory: ../base
+        run: |
+          ! DATABASE_URL="$PG/red_test" node scripts/agent-reward-outcome-postgres-smoke.mjs > ../red.txt 2>&1
+          cat ../red.txt && grep -q "an agent gets the website's reward outcome for its paid task" ../red.txt && grep -q 'actual: null' ../red.txt
+      - name: With the change it passes for paid, unpaid and another account's task
+        run: set -o pipefail; DATABASE_URL="$PG/green_test" node scripts/agent-reward-outcome-postgres-smoke.mjs | tee logs/green.txt
+      - name: Tests of a failed read, a missing record and one query for 50 tasks
+        run: set -o pipefail; node --test --test-reporter=spec scripts/task-reward-outcomes.test.mjs | tee logs/unit.txt
+      - name: Write the proof
+        run: cp ../red.txt logs/ && node .github/agent-scores/proof.mjs logs RAW_PROOF.md && cp RAW_PROOF.md logs/ && cat RAW_PROOF.md
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
+        with:
+          name: proof
+          path: logs
+  # Commit the proof to a branch of this fork, so that it opens without signing in.
+  publish:
+    needs: [proof]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5.0.0
+        with:
+          name: proof
+          path: proof
+      - name: Commit the proof to evidence/agent-scores-RUN
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          mv proof /tmp/proof && git checkout --quiet --orphan "evidence/agent-scores-$GITHUB_RUN_ID" && git rm -rfq . && cp -r /tmp/proof/. .
+          git add RAW_PROOF.md ./*.txt && git commit --quiet -m "Proof from run $GITHUB_RUN_ID of $GITHUB_SHA"
+          git push --quiet origin "evidence/agent-scores-$GITHUB_RUN_ID" && git rev-parse HEAD
