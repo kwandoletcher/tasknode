@@ -1,0 +1,41 @@
+name: upstream-checks
+on:
+  push:
+    branches: [ci/evidence-link-check-2]
+permissions:
+  contents: read
+jobs:
+  # The upstream check and component-manifests jobs, on this code.
+  repository:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Install ripgrep
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ripgrep
+      - name: The steps the upstream check job runs first
+        run: |
+          TASKNODE_DATABASE_ENABLED=false node --test scripts/offchain-task-event-integrity.test.mjs
+          node --test scripts/board-agent-lifecycle.test.mjs
+          node --test scripts/board-agent-progress.test.mjs scripts/board-wanted.test.mjs scripts/board-work-policy.test.mjs
+          node scripts/task-review-idempotency-smoke.mjs
+          node --test scripts/board-sources.test.mjs
+          node scripts/task-intent-assessment-smoke.mjs
+          node --test scripts/request-url.test.mjs
+      - name: Every file has an owner
+        run: |
+          python3 -B scripts/test-check-superstructure.py
+          python3 -B scripts/test-component-ownership.py
+          scripts/check-superstructure
+      - name: npm run check
+        run: npm run check
+        env:
+          CHROME_BIN: google-chrome

@@ -1,0 +1,75 @@
+name: evidence-link-check
+on:
+  push:
+    branches: [ci/evidence-link-check-2]
+permissions:
+  contents: read
+env:
+  BASE: ef3f704bb6ad240adb9949bdcb0deae1ea446a52
+jobs:
+  proof:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Upstream main beside the PR, and a browser
+        run: |
+          mkdir logs
+          git worktree add --quiet --detach ../base "$BASE"
+          ln -s "$PWD/node_modules" ../base/node_modules
+          mkdir ../pw && cd ../pw && npm init -y >/dev/null && npm install --silent playwright@1.61.0 && npx playwright install --with-deps chromium >/dev/null
+          echo "PLAYWRIGHT_MODULE=file://$PWD/node_modules/playwright/index.mjs" >> "$GITHUB_ENV"
+      - name: Tests for blocked, missing, cut-off and never-opened links
+        run: set -o pipefail; node --test --test-reporter=spec scripts/evidence-link-check.test.mjs | tee logs/tests.txt
+      - name: The agent tool and the review worker's own tests
+        run: |
+          set -o pipefail
+          node --test --test-reporter=spec server/l1/cli-mcp-l1-parity.test.mjs | tail -9 | tee logs/agent.txt
+          for t in tasknode-mcp-smoke url-evidence-extraction-smoke task-evidence-report-smoke offchain-task-lifecycle-smoke task-review-integrity-smoke task-review-prompts-smoke route-auth-policy-smoke request-validation-smoke identity-sign-in-smoke; do node scripts/$t.mjs >/dev/null && echo "$t: passed" | tee -a logs/worker.txt; done
+      - name: Scoring is unchanged, what this PR changes in the review worker's files
+        run: |
+          git diff --stat "$BASE" HEAD^ -- 'server/task-review-*.js' prompts | tee logs/scoring-stat.txt
+          git diff -U0 "$BASE" HEAD^ -- 'server/task-review-*.js' prompts | grep -E '^[-+][^-+]' | tee logs/scoring.txt
+          test "$(wc -l < logs/scoring.txt)" -eq 4
+      - name: The form before and after, with live links
+        run: |
+          node .github/link-check/capture.mjs ../base logs/before && node .github/link-check/capture.mjs . logs/after
+          rm -rf logs/before/.vite logs/after/.vite
+      - name: The command line version, with live links
+        run: |
+          P=https://github.com/postfiatorg/tasknode/pull
+          run() { echo "\$ node scripts/check-evidence-links.mjs $*"; node scripts/check-evidence-links.mjs "$@" || true; }
+          { run "commit:$P/589" "$P/999999"; run --agent "$P/589" "$P/528"; run http://169.254.169.254/; } | tee logs/cli.txt
+      - name: Write the proof
+        run: node .github/link-check/proof.mjs logs RAW_PROOF.md && cp RAW_PROOF.md logs/ && cat RAW_PROOF.md
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
+        with:
+          name: proof
+          path: logs
+  # Commit the proof to a branch of this fork, so that it opens without signing in.
+  publish:
+    needs: [proof]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5.0.0
+        with:
+          name: proof
+          path: proof
+      - name: Commit the proof to evidence/link-check-RUN
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          mv proof /tmp/proof && git checkout --quiet --orphan "evidence/link-check-$GITHUB_RUN_ID" && git rm -rfq . && cp -r /tmp/proof/. .
+          git add RAW_PROOF.md before after ./*.txt && git commit --quiet -m "Proof from run $GITHUB_RUN_ID of $GITHUB_SHA"
+          git push --quiet origin "evidence/link-check-$GITHUB_RUN_ID" && git rev-parse HEAD
