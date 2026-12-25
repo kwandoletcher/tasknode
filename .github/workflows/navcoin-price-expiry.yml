@@ -1,0 +1,78 @@
+name: navcoin-price-expiry
+on:
+  push:
+    branches: [ci/navcoin-price-expiry]
+permissions:
+  contents: read
+env:
+  BASE: ef3f704bb6ad240adb9949bdcb0deae1ea446a52
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Upstream main beside the PR, and a browser
+        run: |
+          mkdir logs
+          git worktree add --quiet --detach ../base "$BASE"
+          ln -s "$PWD/node_modules" ../base/node_modules
+          mkdir ../pw && cd ../pw && npm init -y >/dev/null && npm install --silent playwright@1.61.0 && npx playwright install --with-deps chromium >/dev/null
+          echo "PLAYWRIGHT_MODULE=file://$PWD/node_modules/playwright/index.mjs" >> "$GITHUB_ENV"
+      - name: The six new tests
+        run: set -o pipefail; node --test --test-reporter=spec src/features/wallet/l1/gallery/price-window.test.mjs | tee logs/new-tests-fixed.txt
+      - name: The same questions asked of upstream main and of the PR
+        run: |
+          node .github/price-expiry/probe.mjs ../base | tee logs/probe-before.txt
+          node .github/price-expiry/probe.mjs . | tee logs/probe-after.txt
+      - name: B24's coin list, coin page and public profile, before and after
+        run: |
+          node .github/price-expiry/capture.mjs ../base .github/price-expiry/answers logs/before 10168 && cp logs/before/text.txt logs/before.txt
+          node .github/price-expiry/capture.mjs . .github/price-expiry/answers logs/after 10168 && cp logs/after/text.txt logs/after.txt
+          rm -rf logs/before/.vite logs/after/.vite
+          cat logs/before.txt logs/after.txt
+          node -e "const d=JSON.parse(require('fs').readFileSync('.github/price-expiry/answers/b24.json')),p=d.latest,a=d.proof.active_profile;console.log('chain '+d.proof.chain_id+', block '+d.proof.current_height+' at '+d.observed_at);for(const k of ['epoch','observation_not_after','submitted_at_height'])console.log(k+': '+p[k]);for(const k of ['verifier_kind','max_snapshot_age_blocks','max_epoch_gap_blocks'])console.log(k+': '+a[k])" | tee logs/answer.txt
+      - name: The chain's rule, from postfiatl1v2
+        run: |
+          U=https://raw.githubusercontent.com/postfiatorg/postfiatl1v2/81ce9a9fa9952f2d2982a76c1c32ec8e435fbb35/crates
+          curl -sf $U/nav_reserve_protocol/src/lib.rs | sed -n 247p | tee logs/rule.txt
+          curl -sf $U/execution/src/nav_overlay.rs | sed -n 1503,1509p | tee -a logs/rule.txt
+          grep -q 'MAX_PRICE_USE_WINDOW: u64 = 100;' logs/rule.txt && grep -q 'nav_price_window_expired' logs/rule.txt
+      - name: Every layer 1 wallet test, the gallery in a browser, lint, size, format and build
+        run: |
+          set -o pipefail
+          NODE_OPTIONS=--test-reporter=spec npm run -s test:l1 | tee logs/test-l1.txt | tail -9
+          NAVCOIN_EVIDENCE_DIR="$RUNNER_TEMP/gallery" node --test --test-reporter=spec src/features/wallet/l1/gallery/browser.test.mjs | tee logs/gallery-browser.txt | tail -9
+          for c in lint file-size-check format-check build; do npm run -s $c >/dev/null; echo "\`npm run $c\`: passed" | tee -a logs/checks.txt; done
+      - name: Write the proof
+        run: node .github/price-expiry/proof.mjs logs RAW_PROOF.md && cp RAW_PROOF.md logs/ && cat RAW_PROOF.md && cat RAW_PROOF.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
+        with:
+          name: proof
+          path: logs
+  # Commit the proof to a branch of this fork, so that it opens without signing in.
+  publish:
+    needs: [check]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5.0.0
+        with:
+          name: proof
+          path: proof
+      - run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          mv proof /tmp/proof && git checkout --quiet --orphan "evidence/price-expiry-$GITHUB_RUN_ID" && git rm -rfq . && cp -r /tmp/proof/. .
+          git add RAW_PROOF.md before after ./*.txt && git commit --quiet -m "Proof from run $GITHUB_RUN_ID of $GITHUB_SHA"
+          git push --quiet origin "evidence/price-expiry-$GITHUB_RUN_ID" && git rev-parse HEAD
