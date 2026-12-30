@@ -1,0 +1,103 @@
+name: task-list-past-200
+on:
+  push:
+    branches: [ci/task-list-past-200]
+permissions:
+  contents: read
+env:
+  UPSTREAM: 90db11717207e7ffd7c1cd7d68a2bab699852665
+  PR_HEAD: 5c3eb2ff711e11f547a92344fed79e3097f3d2c7
+  PG: postgres://tasknodeofficial:tasknodeofficial@127.0.0.1:5432
+  CHROME_BIN: google-chrome
+defaults:
+  run:
+    shell: bash
+jobs:
+  history:
+    name: Members with more than 200 tasks, on today's main and on the pull request
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: pgvector/pgvector@sha256:0a07c4114ba6d1d04effcce3385e9f5ce305eb02e56a3d35948a415a52f193ec
+        env:
+          POSTGRES_USER: tasknodeofficial
+          POSTGRES_PASSWORD: tasknodeofficial
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U tasknodeofficial -d postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 3
+          persist-credentials: false
+      - name: Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: "Set up. Pull request 5c3eb2ff is one commit on postfiatorg/tasknode main 90db1171"
+        run: |
+          test "$(git rev-list --parents -n 1 HEAD)" = "$GITHUB_SHA $PR_HEAD"
+          test "$(git rev-parse "$PR_HEAD^")" = "$UPSTREAM"
+          git fetch --quiet --depth=1 https://github.com/postfiatorg/tasknode "$UPSTREAM"
+          npm ci --no-audit --no-fund
+          for side in main fix; do
+            git worktree add --quiet --detach "$RUNNER_TEMP/$side" "$(test $side = main && echo "$UPSTREAM" || echo "$PR_HEAD")"
+            ln -s "$PWD/node_modules" "$RUNNER_TEMP/$side/node_modules"
+          done
+          # Main gets the three new test files and nothing else.
+          for file in scripts/task-history-postgres-smoke.mjs src/features/tasks/task-history-browser.mjs src/features/tasks/task-history-fixture.jsx; do
+            cp "$RUNNER_TEMP/fix/$file" "$RUNNER_TEMP/main/$file"
+          done
+          git -C "$RUNNER_TEMP/main" status --short
+      - id: run
+        name: Run both new tests on main and on the pull request, each on a fresh Postgres database
+        run: |
+          set +e
+          for side in main fix; do
+            cd "$RUNNER_TEMP/$side"
+            psql "$PG/postgres" -qc "CREATE DATABASE history_${side}_test"
+            export DATABASE_URL="$PG/history_${side}_test" TASKNODE_DATABASE_ENABLED=true TASKNODE_STORE_PATH="$RUNNER_TEMP/$side.json"
+            node scripts/migrate-db.mjs > /dev/null || exit 1
+            node scripts/task-history-postgres-smoke.mjs > "$RUNNER_TEMP/$side-database.txt" 2>&1; echo "$side database $?" >> "$RUNNER_TEMP/exits.txt"
+            node src/features/tasks/task-history-browser.mjs > "$RUNNER_TEMP/$side-page.txt" 2>&1; echo "$side page $?" >> "$RUNNER_TEMP/exits.txt"
+            {
+              echo "${side}_site=$(grep -m1 'GET /api/tasks' "$RUNNER_TEMP/$side-database.txt" | sed 's/.*| listed: //')"
+              echo "${side}_agent=$(grep -m1 'tasknode_list_tasks' "$RUNNER_TEMP/$side-database.txt" | sed 's/.*| listed: //')"
+              echo "${side}_tabs=$(grep -m1 'tabs:' "$RUNNER_TEMP/$side-page.txt" | sed 's/.*tabs: //')"
+              echo "${side}_reach=$(grep -m1 'after pressing' "$RUNNER_TEMP/$side-page.txt" | sed 's/^ *//')"
+              echo "${side}_wrong=$(grep -m1 -oE '^[0-9]+ wrong|every task is counted, listed and reachable' "$RUNNER_TEMP/$side-database.txt")"
+            } >> "$GITHUB_OUTPUT"
+          done
+          printf 'main database 1\nmain page 1\nfix database 0\nfix page 0\n' | diff - "$RUNNER_TEMP/exits.txt" || { cat "$RUNNER_TEMP"/*-*.txt; exit 1; }
+          grep -q 'members with more than 200 tasks must see all of them' "$RUNNER_TEMP/main-database.txt" || exit 1
+          grep -q 'the older open task must be listed' "$RUNNER_TEMP/main-page.txt" || exit 1
+      - name: "Main, 2,171 paid and 1 older open task, GET /api/tasks lists: ${{ steps.run.outputs.main_site }}"
+        run: cat "$RUNNER_TEMP/main-database.txt"
+      - name: "Main, tasknode_list_tasks lists: ${{ steps.run.outputs.main_agent }}. New database test: ${{ steps.run.outputs.main_wrong }}"
+        run: cat "$RUNNER_TEMP/main-page.txt"
+      - name: "Main, the page: ${{ steps.run.outputs.main_tabs }}; ${{ steps.run.outputs.main_reach }}"
+        run: "true"
+      - name: "Fix, GET /api/tasks lists: ${{ steps.run.outputs.fix_site }}"
+        run: cat "$RUNNER_TEMP/fix-database.txt"
+      - name: "Fix, tasknode_list_tasks lists: ${{ steps.run.outputs.fix_agent }}. New database test: ${{ steps.run.outputs.fix_wrong }}"
+        run: cat "$RUNNER_TEMP/fix-page.txt"
+      - name: "Fix, the page: ${{ steps.run.outputs.fix_tabs }}; ${{ steps.run.outputs.fix_reach }}"
+        run: "true"
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: task-history
+          path: |
+            ${{ runner.temp }}/*-database.txt
+            ${{ runner.temp }}/*-page.txt
+            ${{ runner.temp }}/fix/artifacts/task-history/*.png
+            ${{ runner.temp }}/main/artifacts/task-history/*.png
