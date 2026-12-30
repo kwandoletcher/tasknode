@@ -15,11 +15,11 @@ import { taskRewardOutcome } from "../task-reward-outcome.js";
 import { currentVerificationRequest, verificationRequestStatus } from "../task-verification-view.js";
 import { getNetworkTaskEligibility } from "./network-tasks.js";
 import { emptyTaskRequestState, listTaskRequests } from "./task-requests.js";
-import { taskRefreshMetadata, taskStatusTab } from "../../shared/task-lifecycle.js";
+import { taskRefreshMetadata } from "../../shared/task-lifecycle.js";
 import { getLegacyTaskDetail, listLegacyTasks } from "./legacy-pftasks-history.js";
+import { readNewestInTab, readOlderTasks, readTaskWindow } from "./task-list-window.js";
 
 import {
-  countTaskProjectionRows,
   emptyTaskCounts,
   emptyTaskReadIntegrity,
   emptyTaskState,
@@ -48,7 +48,7 @@ async function listTaskProjectionRows({ accountId = "", walletAddress = "", limi
   const normalizedLimit = Math.min(Math.max(Number(limit || 200), 1), 500);
   if (!String(walletAddress || "").trim()) {
     return {
-      rows: [],
+      rows: [], counts: emptyTaskCounts(), older: null,
       sync: {
         source: "task_projections",
         status: "wallet_required",
@@ -60,7 +60,7 @@ async function listTaskProjectionRows({ accountId = "", walletAddress = "", limi
   }
   if (!databaseEnabled()) {
     return {
-      rows: [],
+      rows: [], counts: emptyTaskCounts(), older: null,
       sync: {
         source: "task_projections",
         status: "database_not_configured",
@@ -71,19 +71,9 @@ async function listTaskProjectionRows({ accountId = "", walletAddress = "", limi
     };
   }
 
-  const result = await query(
-    `
-      SELECT *
-      FROM task_projections
-      WHERE subject_wallet = $1
-        AND ($2::text = '' OR account_id = $2)
-      ORDER BY updated_at DESC, task_id DESC
-      LIMIT $3
-    `,
-    [walletAddress, accountId || "", normalizedLimit]
-  );
+  const result = await readTaskWindow({ accountId, walletAddress, limit: normalizedLimit });
   return {
-    rows: result.rows,
+    ...result,
     sync: {
       source: "task_projections",
       status: result.rows.length > 0 ? "ready" : "empty",
@@ -95,11 +85,8 @@ async function listTaskProjectionRows({ accountId = "", walletAddress = "", limi
 }
 export async function listTaskProjectionCounts({ accountId = "", walletAddress = "" } = {}) {
   try {
-    const { rows, sync } = await listTaskProjectionRows({ accountId, walletAddress, limit: 200 });
-    return {
-      counts: countTaskProjectionRows(rows),
-      sync,
-    };
+    const { counts, sync } = await listTaskProjectionRows({ accountId, walletAddress, limit: 200 });
+    return { counts, sync };
   } catch (error) {
     return {
       counts: emptyTaskCounts(),
@@ -122,12 +109,10 @@ export async function listTaskProjectionRewards({
 } = {}) {
   const normalizedLimit = Math.min(Math.max(Number(limit || 10), 1), 50);
   try {
-    const { rows, sync } = await listTaskProjectionRows({ accountId, walletAddress, limit: 200 });
+    const { sync } = await listTaskProjectionRows({ accountId, walletAddress, limit: 200 });
+    const rows = sync.status === "ready" ? await readNewestInTab({ accountId, walletAddress, tab: "rewarded", limit: normalizedLimit }) : [];
     return {
-      rewards: rows
-        .map((row) => publicTask(row))
-        .filter((task) => taskStatusTab(task.statusKey) === "rewarded")
-        .slice(0, normalizedLimit),
+      rewards: rows.map((row) => publicTask(row)),
       sync,
     };
   } catch (error) {
@@ -150,19 +135,26 @@ export async function listTaskProjectionTasks({
   walletAddress = "",
   tab = "outstanding",
   limit = 200,
+  cursor = "",
 } = {}) {
   const normalizedTab = safeText(tab || "outstanding", 80);
   try {
-    const { rows, sync } = await listTaskProjectionRows({ accountId, walletAddress, limit });
+    const { rows, counts, older, sync } = await listTaskProjectionRows({ accountId, walletAddress, limit });
+    if (cursor && sync.status !== "wallet_required") {
+      const page = await listOlderTasks({ accountId, walletAddress, tab: normalizedTab, cursor });
+      return { ...page, counts, sync };
+    }
     const grouped = groupTasks(rows.map((row) => publicTask(row)));
     const tasks = Array.isArray(grouped[normalizedTab]) ? grouped[normalizedTab] : [];
     return {
       tab: normalizedTab,
       tasks,
-      counts: countTaskProjectionRows(rows),
+      counts,
+      nextCursor: older?.[normalizedTab] > 0 ? older.cursor : null,
       sync,
     };
   } catch (error) {
+    if (error?.status === 400) throw error;
     return {
       tab: normalizedTab,
       tasks: [],
@@ -177,6 +169,13 @@ export async function listTaskProjectionTasks({
       },
     };
   }
+}
+
+// Refused and rewarded tasks older than the list's first page. Tasks restored from the old site
+// come from their own table (listLegacyTasks) and are never part of these pages.
+export async function listOlderTasks({ accountId = "", walletAddress = "", tab = "", cursor = "" } = {}) {
+  const { rows, nextCursor } = await readOlderTasks({ accountId, walletAddress, tab, cursor });
+  return { tab, tasks: rows.map((row) => publicTask(row)), nextCursor };
 }
 
 function projectionVerificationRequestStatus(row = {}, metadata = {}) {
@@ -481,17 +480,7 @@ export async function listTaskState({ accountId = "", walletAddress = "" } = {})
     };
   }
 
-  const result = await query(
-    `
-      SELECT *
-      FROM task_projections
-      WHERE subject_wallet = $1
-        AND ($2::text = '' OR account_id = $2)
-      ORDER BY updated_at DESC, task_id DESC
-      LIMIT 200
-    `,
-    [walletAddress, accountId || ""]
-  ).catch((error) => ({ error }));
+  const result = await readTaskWindow({ accountId, walletAddress }).catch((error) => ({ error }));
   if (result.error) {
     return taskProjectionReadErrorState({
       error: result.error,
@@ -571,6 +560,7 @@ export async function listTaskState({ accountId = "", walletAddress = "" } = {})
       status: syncStatus,
       walletAddress,
       projectionCount: rows.length,
+      older: result.older,
       legacyHistoryCount: legacyTasks.length,
       lastSyncedAt,
       pendingReducerCount: integrity.totals.pendingReducerCount,

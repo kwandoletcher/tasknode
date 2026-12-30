@@ -63,14 +63,18 @@ export const mcpTools = [
   },
   {
     name: "tasknode_list_tasks",
-    description: "List tasks in one tab.",
-    properties: { tab: text("Default outstanding.", { enum: ["outstanding", "verification", "refused", "rewarded"] }) },
-    route: ({ tab = "outstanding" }) => ["GET", `tasks?tab=${encodeURIComponent(tab)}`],
-    shape: ({ networkMode, chainId, tab, counts, tasks = [] }) => ({
+    description: "List tasks in one tab. counts cover every task. Open tasks are always complete; when refused or rewarded tasks go back further, nextCursor is set.",
+    properties: {
+      tab: text("Default outstanding.", { enum: ["outstanding", "verification", "refused", "rewarded"] }),
+      cursor: text("Optional nextCursor from the last answer, with the same tab, for older refused or rewarded tasks. A task that changes while you page moves to the first page."),
+    },
+    route: ({ tab = "outstanding", cursor = "" }) => ["GET", `tasks?tab=${encodeURIComponent(tab)}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`],
+    shape: ({ networkMode, chainId, tab, counts, nextCursor, tasks = [] }) => ({
       ...(networkMode ? { networkMode } : {}),
       ...(chainId ? { chainId } : {}),
       tab,
       counts,
+      ...(nextCursor ? { nextCursor } : {}),
       tasks: tasks.map(taskSummary),
     }),
   },

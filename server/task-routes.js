@@ -1,5 +1,5 @@
 import { contributorAction, fail, personalStatus } from "./reinstatement.js";
-import { getTaskDetail, listTaskState } from "./repositories/tasks.js";
+import { getTaskDetail, listOlderTasks, listTaskState } from "./repositories/tasks.js";
 import { invalidateCachedAppState } from "./app-state.js";
 import { recordUserObservabilityEvent } from "./repositories/user-observability.js";
 import { scheduleLinkedWalletTaskProjectionRefresh } from "./task-projection-refresh.js";
@@ -119,6 +119,16 @@ export async function handleTaskReadRoute({ getLinkedWallet, json, readJson, req
   if (url.pathname === "/api/tasks") {
     const wallets = await getTaskWallets({ accountId: session?.accountId || "", getLinkedWallet });
     const walletAddress = wallets.active;
+    if (url.searchParams.has("cursor")) {
+      const accountId = session?.accountId || "";
+      if (!accountId || !walletAddress) {
+        json(res, 409, { ok: false, error: "wallet_not_linked", message: "Link a PFT wallet in Task Node before reading older tasks." });
+        return true;
+      }
+      const page = await listOlderTasks({ accountId, walletAddress, tab: url.searchParams.get("tab") || "", cursor: url.searchParams.get("cursor") });
+      json(res, 200, { ok: true, ...page });
+      return true;
+    }
     if (url.searchParams.get("refreshProjection") === "1" && wallets.legacy) {
       scheduleLinkedWalletTaskProjectionRefresh({
         accountId: session?.accountId || "",

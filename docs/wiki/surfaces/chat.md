@@ -208,7 +208,7 @@ The runtime path is:
 
 1. `server/chat-router.js::executeChat` and `server/chat-router.js::executeChatStream` load chat history, context document, memory context, and task context in parallel before calling the provider.
 2. `server/chat-task-context.js::taskContextForAccount` resolves the linked PFT wallet for the app account.
-3. `server/repositories/tasks.js::listTaskState` reads the `task_projections` cache for that wallet and account. The projection is ordered by most recently updated task and capped at 200 rows at the database read boundary.
+3. `server/repositories/tasks.js::listTaskState` reads the `task_projections` cache for that wallet and account. The projection is ordered by most recently updated task: the newest 200 rows plus every older open task.
 4. `server/chat-task-context.js::formatChatTaskContext` renders the projection through `prompts/chat/account_tasks_context_v1.md`.
 5. `server/chat-memory-context.js::taskNodeInstructions` renders the task block into the shared instruction payload.
 6. `server/chat-router.js` sends those instructions through the shared inference adapter.

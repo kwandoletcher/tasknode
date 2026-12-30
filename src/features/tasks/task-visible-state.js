@@ -449,11 +449,12 @@ export function reconcileTaskVisibleState({
     taskSyncRequiresRefresh: taskSync.requiresRefresh,
     taskSyncStatus: safeText(taskSync.status || "ready", 80),
   });
+  // Closed tasks older than the first page are not loaded, but the totals include them.
   const counts = {
     outstanding: outstanding.length,
     verification: verification.length,
-    refused: refused.length,
-    rewarded: rewarded.length,
+    refused: refused.length + (taskSync.older?.refused || 0),
+    rewarded: rewarded.length + (taskSync.older?.rewarded || 0),
   };
   const totalPftInFlight = [...outstanding, ...verification].reduce((sum, task) => sum + Number(task.pft || 0), 0);
   const tabs = [

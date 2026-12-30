@@ -257,6 +257,7 @@
     "scripts/airdrop-l1-tasks-postgres-smoke.mjs",
     "scripts/profile-daily-airdrop-packet-smoke.mjs",
     "scripts/task-projection-postgres-smoke.mjs",
+    "scripts/task-history-postgres-smoke.mjs",
     "scripts/task-queue-leases-smoke.mjs",
     "scripts/task-request-receipts-smoke.mjs",
     "scripts/fastpay-cancelled-reward-requeue-smoke.mjs",
