@@ -10,6 +10,7 @@ import { findTaskById, outstandingTaskKindCounts, reconcileTaskVisibleState } fr
 import { EmptyState } from "../chat/AppChatDialogs.jsx";
 import { EMPTY_TASKS, recordClientObservabilityEvent } from "../../app/app-shell-shared.jsx";
 
+const OlderTasks = lazy(() => import("./OlderTasks.jsx"));
 const TaskRequestModal = lazy(() => import("./TaskRequestModal.jsx").then(module => ({ default: module.TaskRequestModal })));
 
 export function TasksView({
@@ -76,6 +77,7 @@ export function TasksView({
     taskRequestSettling,
   } = polling;
   const outstandingCount = counts.outstanding;
+  const { older } = taskSync;
   const taskRequestHandoff = taskSync?.handoff || {};
   const activeCapacityTaskId = firstActiveCapacityBlockerTaskId(tasks?.networkTasks);
   const activeCapacityTask = activeCapacityTaskId ? findTaskById(visibleState.tasks, activeCapacityTaskId) : null;
@@ -288,7 +290,6 @@ export function TasksView({
       desc: "Paid tasks appear here after the reward is synced.",
     },
   }[tasksTab];
-
   return (
     <div className="route-scroll">
       <div className="tasks-view tasks-copy-surface">
@@ -311,7 +312,7 @@ export function TasksView({
               {tasks?.sync?.projectionCount > 0 && (
                 <>
                   <span aria-hidden="true">.</span>
-                  <span>{tasks.sync.projectionCount} task records synced</span>
+                  <span>{tasks.sync.projectionCount}{older && ` of ${older.total}`} task records synced</span>
                 </>
               )}
               {tasks?.sync?.legacyHistoryCount > 0 && (
@@ -372,7 +373,11 @@ export function TasksView({
           })}
         </div>
 
-        {currentTabTasks.length > 0 ? (
+        {older?.[tasksTab] > 0 ? (
+          <Suspense>
+            <OlderTasks current={currentTabTasks} key={linkedWalletAddress} older={older} onSelectTask={onSelectTask} tab={tasksTab} />
+          </Suspense>
+        ) : currentTabTasks.length > 0 ? (
           <div className="task-list task-entry-list">
             {currentTabTasks.map((task, index) => (
               <TaskRow

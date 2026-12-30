@@ -19,8 +19,10 @@ The Tasks surface is reached from the left navigation. It shows a compact task q
 | --- | --- | --- |
 | Outstanding | Proposed, accepted, or initially submitted tasks that still require user action. | No cap. Active work must not disappear. |
 | Verification | Tasks with a verification request or verification response waiting for authority review. | No cap. Active work must not disappear. |
-| Refused | Rejected, refused, expired, or cancelled tasks. | UI may paginate later; chat context currently caps refused history at 10. |
-| Rewarded | Tasks that reached a terminal reward outcome. | UI may paginate later; chat context currently caps rewarded history at 12. |
+| Refused | Rejected, refused, expired, or cancelled tasks. | The newest load with the page; `Show older tasks` reads the rest, 100 at a time. Chat context currently caps refused history at 10. |
+| Rewarded | Tasks that reached a terminal reward outcome. | The newest load with the page; `Show older tasks` reads the rest, 100 at a time. Chat context currently caps rewarded history at 12. |
+
+`GET /api/tasks` returns the 200 most recently updated tasks of the active wallet plus every older open task. The tab totals count all of them. When closed tasks go back further, `sync.older` holds how many refused and rewarded tasks are not loaded and a cursor; `GET /api/tasks?tab=rewarded&cursor=...` returns the next page and its `nextCursor`. Tasks restored from the old site come from their own table, load with the first page and are never part of the older pages.
 
 The top summary shows outstanding count, PFT in flight, synced task-record count, and — when present — processing and needs-attention request counts. Deadlines render as calendar dates, such as `May 20`, while real event and review timestamps render with time and timezone. This prevents date-only deadlines from showing as misleading `12:00 AM` event times.
 

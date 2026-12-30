@@ -756,8 +756,7 @@ async function handleTerminalTaskNodeRoute({ json, readJson, req, res, url, orig
     const state = await listTasksFn({
       accountId: session.accountId,
       walletAddress: wallet.address || "",
-      tab,
-      limit: 200,
+      tab, limit: 200, cursor: url.searchParams.get("cursor") || "",
     });
     json(res, 200, {
       ok: true,
@@ -766,6 +765,7 @@ async function handleTerminalTaskNodeRoute({ json, readJson, req, res, url, orig
       tab: state.tab,
       tasks: state.tasks,
       counts: state.counts,
+      nextCursor: state.nextCursor || null,
       sync: state.sync || {},
     });
     return true;

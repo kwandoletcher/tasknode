@@ -171,6 +171,16 @@
   line-height: 1.45;
 }
 
+.tasks-older {
+  align-items: center;
+  color: var(--tn-dark-muted, #6b6b66);
+  display: flex;
+  flex-wrap: wrap;
+  font-size: 13px;
+  gap: 12px;
+  padding: 16px 0;
+}
+
 .tasks-copy-header {
   display: flex;
   align-items: flex-start;

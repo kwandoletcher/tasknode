@@ -5,7 +5,7 @@
       "name": "main application",
       "pattern": "^index-.*\\.js$",
       "maxBytes": 335000,
-      "maxGzipBytes": 96500
+      "maxGzipBytes": 96700
     },
     {
       "name": "wallet application code",
