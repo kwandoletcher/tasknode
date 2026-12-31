@@ -62,6 +62,7 @@ import {
   walletFromSeed,
 } from "./task-review-core.js";
 import { assertRewardNotHeld } from "./reward-hold.js";
+import { dropEvidenceText, evidenceReading, firstEvidenceReading, keepsEvidenceReadings, saveEvidenceReading, withFirstReadings } from "./evidence-readings.js";
 import {
   buildRewardEvidenceEvaluationContext,
   normalizeBooleanFlag,
@@ -560,10 +561,12 @@ export async function processVerificationResponse(row, {
   let publicationAttempted = false;
   let reward = null;
   try {
-    const [processedInitial, processedVerification] = await Promise.all([
+    const [firstReading, secondReading, processedVerification] = await Promise.all([
+      keepsEvidenceReadings(row) ? firstEvidenceReading(row.task_id, initialSubmission).catch(() => null) : null,
       processedEvidenceFromPayload(initialSubmission),
       processedEvidenceFromPayload(verificationResponse),
     ]);
+    const processedInitial = withFirstReadings(secondReading, firstReading);
     const evidenceEvaluation = buildRewardEvidenceEvaluationContext({
       initial: processedInitial,
       verification: processedVerification,
@@ -649,6 +652,15 @@ export async function processVerificationResponse(row, {
         txHash: publishedRef?.txHash || "",
       });
       return { ok: true, taskId: row.task_id, skipped: true, reason: "reward_scoring_publication_lock_exists" };
+    }
+
+    if (keepsEvidenceReadings(row)) {
+      await saveEvidenceReading({
+        taskId: row.task_id,
+        workerName,
+        reading: evidenceReading([["submission", processedInitial], ["answer", processedVerification]], { first: firstReading }),
+        logger,
+      });
     }
 
     let scoreBase;
@@ -901,6 +913,7 @@ export async function processVerificationResponse(row, {
       },
     });
     await markWorkerPublishedFn({ taskId: row.task_id, workerName, published: publishedRef });
+    if (keepsEvidenceReadings(row)) await dropEvidenceText({ taskId: row.task_id, logger });
     logger.info?.("task_reward_outcome_published_and_direct_written", {
       taskId: row.task_id,
       rewardTxHash: reward.txHash,

@@ -2,6 +2,7 @@ import { EVIDENCE_ITEM_LIMIT } from "../shared/evidence-limits.js";
 import { evidenceItemUrl, fetchGithubEvidence, parseGithubEvidenceUrl } from "./github-evidence.js";
 import { classifyEvidenceReference, validateEvidenceReference } from "./task-evidence-intent.js";
 import { htmlDocument, htmlTreeText, findHtmlElement, hiddenHtmlTags, decodeHtmlEntities } from "../shared/html-tree.js";
+import { readingNote } from "./evidence-readings.js";
 import { collapseWhitespace, splitWhitespace, extractHttpLinks, isAsciiDigit } from "./inference-text.js";
 export { collapseWhitespace, decodeHtmlEntities };
 import { lookup } from "node:dns/promises";
@@ -209,20 +210,28 @@ export async function fetchWithSafeRedirects(url = "", {
   };
 }
 
+// A host that answers "too many requests" says nothing about the evidence itself.
+// GitHub's API says it with a 403 and a header. From any other host a 403 is a refusal.
+const overRateLimit = (response, url) => response.status === 429
+  || (response.status === 403 && url.startsWith("https://api.github.com/") && headerValue(response.headers, "x-ratelimit-remaining") === "0");
+const timedOut = (error) => (error?.name === "AbortError" ? { timed_out: true } : {});
+
 export async function responseExcerpt({ response, url, sourceUrl = "" } = {}) {
   const text = await response.text();
   const html = isHtmlResponse(response, text);
   const title = html ? extractHtmlTitle(text) : "";
-  const excerpt = html
-    ? safeText(stripHtmlToText(text), URL_EXCERPT_MAX_CHARS)
-    : safeText(text, URL_EXCERPT_MAX_CHARS);
+  const full = safeText(html ? stripHtmlToText(text) : text, Infinity);
+  const excerpt = full.slice(0, URL_EXCERPT_MAX_CHARS);
   return {
     status: response.ok ? "extracted" : "http_error",
     url,
     ...(sourceUrl && sourceUrl !== url ? { source_url: sourceUrl } : {}),
     http_status: response.status,
+    ...(overRateLimit(response, url) ? { rate_limited: true } : {}),
     title,
     excerpt,
+    chars_read: excerpt.length,
+    chars_total: full.length,
   };
 }
 
@@ -249,6 +258,7 @@ export async function gistApiExcerpt({ id, sourceUrl, fetchImpl, lookupFn }) {
       url: fetched.url,
       source_url: sourceUrl,
       http_status: fetched.response.status,
+      ...(overRateLimit(fetched.response, fetched.url) ? { rate_limited: true } : {}),
       title: "",
       excerpt: safeText(bodyText, URL_EXCERPT_MAX_CHARS),
     };
@@ -274,7 +284,7 @@ export async function gistApiExcerpt({ id, sourceUrl, fetchImpl, lookupFn }) {
       allocations[index] += grant;
       remaining -= grant;
     }
-    const sections = files.map((file, index) => {
+    const sections = () => files.map((file, index) => {
       const filename = safeText(file?.filename || "gist-file", 160);
       const content = String(file?.content || "");
       const included = allocations[index];
@@ -284,10 +294,18 @@ export async function gistApiExcerpt({ id, sourceUrl, fetchImpl, lookupFn }) {
         included < content.length ? `[truncated omitted_chars=${content.length - included}]` : "",
       ].filter(Boolean).join("\n");
     });
-    const excerpt = [
+    const render = () => [
       `GIST MANIFEST: ${files.length} text file(s) included${allFiles.length > files.length ? `, ${allFiles.length - files.length} file(s) omitted by safety limit` : ""}`,
-      ...sections,
+      ...sections(),
     ].join("\n\n");
+    // File names and marks take room too. The longest file gives up text for them, so the last mark is never cut off.
+    let excerpt = render();
+    while (excerpt.length > GIST_EXCERPT_MAX_CHARS && Math.max(...allocations) > 0) {
+      const longest = allocations.indexOf(Math.max(...allocations));
+      allocations[longest] = Math.max(0, allocations[longest] - (excerpt.length - GIST_EXCERPT_MAX_CHARS));
+      excerpt = render();
+    }
+    const sum = (values) => values.reduce((total, value) => total + value, 0);
     return {
       status: "extracted",
       url: fetched.url,
@@ -297,6 +315,10 @@ export async function gistApiExcerpt({ id, sourceUrl, fetchImpl, lookupFn }) {
       excerpt: safeText(excerpt, GIST_EXCERPT_MAX_CHARS),
       file_count: files.length,
       omitted_file_count: Math.max(0, allFiles.length - files.length),
+      chars_read: sum(allocations),
+      chars_total: sum(allFiles.map((file) => file.content.length)),
+      // GitHub itself shortens very long files, so the real total can be higher.
+      ...(body.truncated === true || allFiles.some((file) => file.truncated === true) ? { chars_total_is_minimum: true } : {}),
     };
   } catch (error) {
     return {
@@ -313,20 +335,29 @@ export async function fetchGistExcerpt({ sourceUrl, gist, fetchImpl, lookupFn })
   try {
     apiResult = await gistApiExcerpt({ id: gist.id, sourceUrl, fetchImpl, lookupFn });
   } catch (error) {
-    apiResult = { status: "fetch_failed", source_url: sourceUrl, error: safeText(error?.message || error, 500) };
+    apiResult = { status: "fetch_failed", source_url: sourceUrl, ...timedOut(error), error: safeText(error?.message || error, 500) };
   }
   if (apiResult.status === "extracted" && apiResult.excerpt) return apiResult;
   const rawUrl = `https://gist.githubusercontent.com/${encodeURIComponent(gist.user)}/${encodeURIComponent(gist.id)}/raw`;
-  const fetched = await fetchWithSafeRedirects(rawUrl, { fetchImpl, lookupFn });
+  let fetched;
+  try {
+    fetched = await fetchWithSafeRedirects(rawUrl, { fetchImpl, lookupFn });
+  } catch (error) {
+    if (apiResult.status === "http_error") return apiResult;
+    throw error;
+  }
   if (fetched.status === "fetched") {
     if (fetched.response.ok) {
       const rawResult = await responseExcerpt({ response: fetched.response, url: fetched.url, sourceUrl });
       return {
         ...rawResult,
         title: rawResult.title || `GitHub Gist ${gist.user}/${gist.id}`,
+        first_file_only: true,
       };
     }
-    return apiResult;
+    // The API may only be busy, but a raw address that is gone or closed settles it.
+    const settled = fetched.response.status < 500 && !overRateLimit(fetched.response, fetched.url);
+    return { ...apiResult, ...(settled ? { refused: true } : {}) };
   }
   return apiResult?.status ? apiResult : fetched;
 }
@@ -352,6 +383,7 @@ export async function fetchUrlExcerpt(url = "", { fetchImpl = fetch, lookupFn = 
     return {
       status: "fetch_failed",
       url: value,
+      ...timedOut(error),
       error: safeText(error?.message || error, 500),
     };
   }
@@ -366,11 +398,13 @@ export async function processedEvidenceFromPayload(payload = {}, { fetchExcerpt 
       : [];
   const items = evidenceItems.length > 0 ? evidenceItems : [evidence];
   const artifacts = [];
-  for (const item of items.slice(0, EVIDENCE_ITEM_LIMIT)) {
+  const readAt = new Date().toISOString();
+  for (const [index, item] of items.slice(0, EVIDENCE_ITEM_LIMIT).entries()) {
     const artifactType = safeText(item?.artifact_type || payload.artifact_type || payload.evidence_type || "text", 80);
     const value = safeText(item?.value || "", 120000);
     const openUrl = evidenceItemUrl(artifactType, value);
     artifacts.push({
+      item: index + 1,
       artifact_type: artifactType || "text",
       status: item?.file?.processing?.status || "provided",
       source: {
@@ -385,11 +419,12 @@ export async function processedEvidenceFromPayload(payload = {}, { fetchExcerpt 
     });
     if (openUrl) {
       const fetched = await fetchExcerpt(openUrl);
-      if (fetched) artifacts.push({ artifact_type: artifactType, ...fetched });
+      if (fetched) artifacts.push({ item: index + 1, artifact_type: artifactType, submitted_url: safeText(openUrl, 1000), ...fetched });
     }
   }
   return {
     schema: "tasknode.processed_evidence.v1",
+    read_at: readAt,
     artifacts,
   };
 }
@@ -417,17 +452,20 @@ export function artifactLabel(artifact = {}, fallback = "Evidence artifact") {
 export function classifyProcessedEvidenceArtifact(artifact = {}, {
   phase = "",
   fetchedUrls = new Set(),
+  openedItems = new Set(),
 } = {}) {
   const type = safeText(artifact.artifact_type || artifact.artifactType || "text", 80) || "text";
   const status = safeText(artifact.status, 80);
   const url = artifactUrl(artifact);
   const digestInput = url || artifact.excerpt || artifactLabel(artifact);
-  if (url && fetchedUrls.has(url) && status === "provided") return null;
+  // The opened link stands for its item. Its address can differ from the typed one after a redirect or for a gist.
+  if (url && status === "provided" && (fetchedUrls.has(url) || openedItems.has(artifact.item))) return null;
   if (url) {
     const verified = status === "extracted" || artifact.ok === true;
     const failed = ["blocked", "fetch_failed", "http_error", "too_many_redirects", "redirect_not_followed"].includes(status) || artifact.ok === false;
     return {
       phase,
+      ...(artifact.item ? { item: artifact.item } : {}),
       artifact_type: type,
       resolver: safeText(artifact.resolver, 40) || (type === "github_commit" ? "github_commit" : "safe_url"),
       status: verified ? "verified" : failed ? "unverified" : "self_attested",
@@ -435,9 +473,12 @@ export function classifyProcessedEvidenceArtifact(artifact = {}, {
       url,
       value_digest: digestInput ? `sha256:${sha256(digestInput)}` : "",
       reason: verified
-        ? artifact.resolver === "github_api"
-          ? "The public item was read from GitHub. Its state and check results are in the excerpt."
-          : "Public URL content was fetched through the SSRF-safe evidence resolver."
+        ? [
+            artifact.resolver === "github_api"
+              ? "The public item was read from GitHub. Its state and check results are in the excerpt."
+              : "Public URL content was fetched through the SSRF-safe evidence resolver.",
+            readingNote(artifact),
+          ].filter(Boolean).join(" ")
         : failed
           ? safeText(artifact.error || `URL evidence could not be independently fetched (${status || "unknown"}).`, 300)
           : "URL was submitted but no resolver result was available in processed evidence.",
@@ -462,13 +503,14 @@ export function buildRewardEvidenceEvaluationContext({ initial = {}, verificatio
   const artifactVerdicts = [];
   for (const [phase, packet] of groups) {
     const artifacts = safeArray(safeObject(packet).artifacts).slice(0, 12);
+    const openedItems = new Set(artifacts.filter((artifact) => artifact.item && artifact.status && artifact.submitted_url).map((artifact) => artifact.item));
     const fetchedUrls = new Set(
       artifacts
         .filter((artifact) => artifactUrl(artifact) && artifact.status && artifact.status !== "provided")
         .map(artifactUrl)
     );
     for (const artifact of artifacts) {
-      const verdict = classifyProcessedEvidenceArtifact(artifact, { phase, fetchedUrls });
+      const verdict = classifyProcessedEvidenceArtifact(artifact, { phase, fetchedUrls, openedItems });
       if (verdict) artifactVerdicts.push(verdict);
     }
   }

@@ -253,6 +253,7 @@
     "scripts/task-hive-allocation-repair-smoke.mjs",
     "scripts/task-intake-generation-smoke.mjs",
     "scripts/task-legacy-review-recovery-smoke.mjs",
+    "scripts/evidence-reading-postgres-smoke.mjs",
     "scripts/terminal-reward-outcome-postgres-smoke.mjs",
     "scripts/airdrop-l1-tasks-postgres-smoke.mjs",
     "scripts/profile-daily-airdrop-packet-smoke.mjs",

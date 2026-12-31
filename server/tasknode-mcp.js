@@ -76,7 +76,7 @@ export const mcpTools = [
   },
   {
     name: "tasknode_get_task",
-    description: "Full task card: objective, steps, reward, verification criteria, current verification request and allowed actions.",
+    description: "Full task card: objective, steps, reward, verification criteria, current verification request, result and allowed actions. evidenceReading says how the reviewer read each piece of evidence: opened, cut, failed or claimed.",
     properties: { taskId },
     required: ["taskId"],
     route: (args) => ["GET", path("tasks", args.taskId)],

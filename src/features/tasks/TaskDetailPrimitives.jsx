@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import { ArrowRight, Check, ChevronDown, ChevronUp, Copy, ExternalLink } from "lucide-react";
 import { transactionExplorerHref } from "../../pftl-explorer.js";
 import { TaskDescription, TaskParagraphs, TaskStepText } from "./TaskRichText.jsx";
@@ -7,6 +8,8 @@ import {
   statusSlug,
   taskLifecycleActions,
 } from "../../../shared/task-lifecycle";
+
+const EvidenceReading = lazy(() => import("./EvidenceReading.jsx"));
 
 export function TaskStatusGlyph({ statusKey }) {
   const normalized = normalizeTaskStatus(statusKey);
@@ -297,6 +300,7 @@ export function TaskRewardOutcome({ copiedValue = "", onCopy, onSelectForensics,
           <p>{outcome.userFeedback}</p>
         </div>
       )}
+      <Suspense fallback={null}><EvidenceReading reading={outcome.evidenceReading} /></Suspense>
       {(paymentTxHash || paymentCid) && (
         <div className="task-reward-proof">
           <span>Reward proof</span>
@@ -364,6 +368,7 @@ export function TaskCurrentVerificationPanel({ request }) {
           <p>{request.reason}</p>
         </div>
       )}
+      <Suspense fallback={null}><EvidenceReading reading={request.evidenceReading} /></Suspense>
       {rows.length > 0 && (
         <dl>
           {rows.map(([label, value]) => (

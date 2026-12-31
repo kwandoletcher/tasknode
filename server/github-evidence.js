@@ -98,7 +98,14 @@ export async function fetchGithubEvidence({ ref, sourceUrl, fetchSafely }) {
   const pull = ref.kind === "pull";
   const headSha = safeText(pull ? safeObject(item.body.head).sha : item.body.sha, 40);
   const checks = await readJson(`${repo}/commits/${encodeURIComponent(headSha)}/check-runs?per_page=${GITHUB_EVIDENCE_CHECKS_MAX}`).catch(() => ({}));
-  const description = safeText(pull ? item.body.body : safeObject(item.body.commit).message, 2000);
+  const written = safeText(pull ? item.body.body : safeObject(item.body.commit).message, Infinity);
+  const description = written.slice(0, 2000);
+  const text = [
+    pull ? pullText(ref, item.body) : commitText(ref, item.body),
+    checks.body ? checksText(checks.body.check_runs, checks.body.total_count) : "Checks: GitHub did not answer, so their results are unknown.",
+    description ? `${pull ? "Description" : "Message"}, written by the author:\n${description}` : "",
+  ].filter(Boolean).join("\n\n");
+  const excerpt = safeText(text, URL_EXCERPT_MAX_CHARS);
   return {
     status: "extracted",
     url: sourceUrl,
@@ -106,10 +113,10 @@ export async function fetchGithubEvidence({ ref, sourceUrl, fetchSafely }) {
     http_status: 200,
     resolver: "github_api",
     title: pull ? `${ref.owner}/${ref.repo}#${ref.id}` : `${ref.owner}/${ref.repo}@${headSha.slice(0, 12)}`,
-    excerpt: safeText([
-      pull ? pullText(ref, item.body) : commitText(ref, item.body),
-      checks.body ? checksText(checks.body.check_runs, checks.body.total_count) : "Checks: GitHub did not answer, so their results are unknown.",
-      description ? `${pull ? "Description" : "Message"}, written by the author:\n${description}` : "",
-    ].filter(Boolean).join("\n\n"), URL_EXCERPT_MAX_CHARS),
+    excerpt,
+    // The state and the checks come first and whole. What can be cut is the author's own text at the end.
+    chars_of: pull ? "description" : "message",
+    chars_read: Math.max(0, description.length - (text.length - excerpt.length)),
+    chars_total: written.length,
   };
 }

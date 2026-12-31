@@ -19,6 +19,7 @@ import {
   verificationResponseFormat,
   walletFromSeed,
 } from "./task-review-core.js";
+import { evidenceReading, keepsEvidenceReadings, saveEvidenceReading } from "./evidence-readings.js";
 import { processedEvidenceFromPayload } from "./task-review-evidence.js";
 import {
   acquireReviewPublicationLock,
@@ -131,6 +132,9 @@ export async function processSubmittedTask(row, { logger = console, env = proces
   let publicationAttempted = false;
   try {
     const processedEvidence = await processedEvidenceFromPayload(initialSubmission);
+    if (keepsEvidenceReadings(row)) {
+      await saveEvidenceReading({ taskId: row.task_id, workerName, reading: evidenceReading([["submission", processedEvidence]], { keepFor: initialSubmission }), logger });
+    }
     let verificationRequest;
     let verificationGenerationMetadata;
     if (agentVerificationDecision) {
