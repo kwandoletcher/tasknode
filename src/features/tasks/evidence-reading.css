@@ -1,0 +1,12 @@
+.evidence-reading { border-top: 1px solid var(--tn-dark-border, #ecebe5); padding-top: 14px; }
+.evidence-reading > span { color: var(--tn-dark-muted, #6b6b66); font-size: 10.5px; font-weight: 700; text-transform: uppercase; }
+.evidence-reading ol { display: grid; gap: 10px; list-style: none; margin: 8px 0 0; padding: 0; }
+.evidence-reading li { border-top: 1px solid var(--tn-dark-border, #ecebe5); padding-top: 10px; }
+.evidence-reading li > div { align-items: baseline; display: flex; flex-wrap: wrap; gap: 4px 10px; }
+.evidence-reading strong { font-size: 13px; font-weight: 600; }
+.evidence-reading strong.is-opened { color: var(--tn-dark-success, #3f6b45); }
+.evidence-reading strong.is-cut { color: var(--tn-dark-warning, #8a6d2f); }
+.evidence-reading strong.is-failed { color: var(--tn-dark-danger, #995747); }
+.evidence-reading em { color: var(--tn-dark-muted, #8a8a84); font-size: 12px; font-style: normal; }
+.evidence-reading code { display: block; font-size: 12px; margin-top: 4px; overflow-wrap: anywhere; }
+.evidence-reading p { font-size: 13px; line-height: 1.5; margin: 4px 0 0; }

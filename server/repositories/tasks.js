@@ -13,6 +13,7 @@ import {
 } from "../task-forensics-format.js";
 import { taskRewardOutcome } from "../task-reward-outcome.js";
 import { currentVerificationRequest, verificationRequestStatus } from "../task-verification-view.js";
+import { keepsEvidenceReadings, memberEvidenceReadings } from "../evidence-readings.js";
 import { getNetworkTaskEligibility } from "./network-tasks.js";
 import { emptyTaskRequestState, listTaskRequests } from "./task-requests.js";
 import { taskRefreshMetadata, taskStatusTab } from "../../shared/task-lifecycle.js";
@@ -187,6 +188,17 @@ function projectionVerificationRequestStatus(row = {}, metadata = {}) {
   });
 }
 
+// The two lists of how evidence was read, beside the question and the result they belong to. Personal tasks only.
+// Null means a review from before they were recorded.
+async function withEvidenceReadings(row, { request, outcome }) {
+  if (!keepsEvidenceReadings(row) || (!request?.ask && !outcome)) return { currentVerificationRequest: request, rewardOutcome: outcome };
+  const { question, result } = await memberEvidenceReadings(row.task_id);
+  return {
+    currentVerificationRequest: request?.ask ? { ...request, evidenceReading: question } : request,
+    rewardOutcome: outcome && { ...outcome, evidenceReading: result },
+  };
+}
+
 // The projection row was already matched to the caller's wallet and account, so this event belongs to them.
 async function terminalRewardOutcome(row, task) {
   if (row.status !== "rewarded") return null;
@@ -259,9 +271,11 @@ export async function getTerminalTaskProjectionDetail({
       generatedTask: safeObject(metadata.generatedTask),
       verificationPolicy: safeObject(row.verification_policy_json),
     },
-    currentVerificationRequest: safeObject(metadata.currentVerificationRequest),
+    ...(await withEvidenceReadings(row, {
+      request: safeObject(metadata.currentVerificationRequest),
+      outcome: await terminalRewardOutcome(row, task),
+    })),
     verificationRequestStatus: projectionVerificationRequestStatus(row, metadata),
-    rewardOutcome: await terminalRewardOutcome(row, task),
     forensics: {
       source: row.source || "task_projections",
       eventCount,
@@ -759,9 +773,11 @@ export async function getTaskDetail({ accountId = "", walletAddress = "", taskId
       generatedTask: safeObject(metadata.generatedTask),
       verificationPolicy: safeObject(row.verification_policy_json),
     },
-    currentVerificationRequest: currentVerificationRequest(timeline),
+    ...(await withEvidenceReadings(row, {
+      request: currentVerificationRequest(timeline),
+      outcome: taskRewardOutcome({ offeredPft: row.reward_offer_pft, task, timeline }),
+    })),
     verificationRequestStatus: projectionVerificationRequestStatus(row, metadata),
-    rewardOutcome: taskRewardOutcome({ offeredPft: row.reward_offer_pft, task, timeline }),
     forensics: {
       source: row.source || "task_projections",
       eventCount: Number(row.event_count || 0),
