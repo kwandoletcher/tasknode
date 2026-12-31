@@ -1,0 +1,37 @@
+Rewarded tab, row by row: title, amount, review
+  Reward pending: 2 PFT, nothing
+  Paid in part: 4.5 PFT, 4.5 of 5 PFT · Evidence quality 82 · Completion 95 What to fix: The reviewer could not open the test run. Put ...
+  Closed without pay: 0 PFT, 0 of 5 PFT · Evidence quality 0 · Completion 40 What to fix: Send the file the task asks for.
+  Paid without scores: 4 PFT, No scores recorded
+  Paid without an event: 2 PFT, No scores recorded
+  Decided by a board: 20 PFT, 20 of 30 PFT · Decided by the board, not scored What to fix: Merge the second half too.
+  Refused by a board: 0 PFT, 0 of 30 PFT · Decided by the board, not scored What to fix: The change was not merged.
+  Up to the badge limit: 20 PFT, 20 of 50 PFT (your badge limit) · Evidence quality 100 · Completion 100 What to fix: Made-up advice.
+  Paid below the badge limit: 12 PFT, 12 of 50 PFT · Evidence quality 90 · Completion 80 What to fix: Made-up advice.
+  Cut to the badge limit: 20 PFT, 20 of 50 PFT · Evidence quality 90 · Completion 80 What to fix: Made-up advice.
+  Evidence of 0: 3 PFT, Evidence quality 0 · Completion 100 What to fix: Attach the proof.
+  Evidence of 84: 3 PFT, Evidence quality 84 · Completion 96 What to fix: Name the command.
+  Evidence of 85: 3 PFT, Evidence quality 85 · Completion 96
+  Paid without an offer: 3 PFT, Evidence quality 93 · Completion 97
+  Two reward events: 3 PFT, Evidence quality 91 · Completion 98
+  Paid 70 days ago, saved again today: 3 PFT, Evidence quality 88 · Completion 94
+  From the old site: 5 PFT, No scores recorded
+Summary:
+  Last 7 days Last 30 days
+  Paid tasks 90 150
+  PFT paid 331.5 511.5
+  Average evidence quality 90 90.4
+  Average completion 94.6 94.6
+  Paid below offer 5 5
+  Closed without pay 2 2
+  The last 30 days include 8 tasks on your other wallets or network, not listed below.
+  3 paid tasks have no scores and are left out of the averages.
+Below offer or unpaid: Paid in part, Closed without pay, Decided by a board, Refused by a board, Up to the badge limit, Paid below the badge limit, Cut to the badge limit
+Lowest evidence first: Closed without pay, Evidence of 0, Paid in part, Evidence of 84
+Reads of the results: 1 on opening the tab, 0 on a refresh, 1 after a new reward. The new row: 3 PFT, 3 of 4 PFT · Evidence quality 87 · Completion 88 What to fix: Say which run.
+Another member signs in: Another member's task, 7, Evidence quality 66 · Completion 77 What to fix: Made-up advice.. Paid tasks, 7 and 30 days: Paid tasks 1 1
+On a network without tasks: 0, Paid tasks 91 151, The last 30 days include 153 tasks on your other wallets or network, not listed below.. A member without paid tasks: 0 rows, 0 summaries or notes
+A later read fails: "The latest scores and totals could not be loaded. These may be out of date.", Paid tasks 91 151, the new row: 4 PFT, nothing
+Another account takes over the wallet and its read fails: 0 rows, 0 lines of the first member's totals
+When the results cannot be read: 201 rows as today, and "Scores and totals could not be loaded. Your tasks are listed as usual."
+rewarded tab ok: every row, the totals and the switch are right in the browser

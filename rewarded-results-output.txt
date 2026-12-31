@@ -1,0 +1,35 @@
+Rows of the made-up member
+  Paid in part: 4.5 of 5 PFT, recorded, evidence 82, completion 95, fix: The reviewer could not open the test run....
+  Closed without pay: 0 of 5 PFT, recorded, evidence 0, completion 40, fix: Send the file the task asks for.
+  Paid without scores: 4 of 4 PFT, not_recorded, evidence null, completion null
+  Paid without an event: 2 of 2 PFT, not_recorded, evidence null, completion null
+  Decided by a board: 20 of 30 PFT, board_decided, evidence null, completion null, fix: Merge the second half too.
+  Refused by a board: 0 of 30 PFT, board_decided, evidence null, completion null, fix: The change was not merged.
+  Up to the badge limit: 20 of 50 PFT (badge limit), recorded, evidence 100, completion 100, fix: Made-up advice.
+  Paid below the badge limit: 12 of 50 PFT, recorded, evidence 90, completion 80, fix: Made-up advice.
+  Cut to the badge limit: 20 of 50 PFT, recorded, evidence 90, completion 80, fix: Made-up advice.
+  Evidence of 0: 3 of 3 PFT, recorded, evidence 0, completion 100, fix: Attach the proof.
+  Evidence of 84: 3 of 3 PFT, recorded, evidence 84, completion 96, fix: Name the command.
+  Evidence of 85: 3 of 3 PFT, recorded, evidence 85, completion 96
+  Paid without an offer: 3 PFT, no offer, recorded, evidence 93, completion 97
+  Two reward events: 3 of 3 PFT, recorded, evidence 91, completion 98
+  Paid 70 days ago, saved again today: 3 of 3 PFT, recorded, evidence 88, completion 94
+Last 7 days: {"paidTasks":90,"paidPft":331.5,"averageEvidenceQuality":90,"averageCompletion":94.6,"tasksWithoutScores":3,"paidBelowOffer":5,"closedWithoutPay":2,"onOtherWallets":4}
+Last 30 days: {"paidTasks":150,"paidPft":511.5,"averageEvidenceQuality":90.4,"averageCompletion":94.6,"tasksWithoutScores":3,"paidBelowOffer":5,"closedWithoutPay":2,"onOtherWallets":8}
+Airdrop code, same 7 days: 80 tasks, 301.5 PFT. Differences from the page:
+  10 older tasks, 30 PFT: the airdrop stops at the newest 80, the page counts all
+  Paid without scores: no score was recorded: the airdrop reads 0, the page leaves it out
+  Paid without an event: no reward event: the airdrop reads 0, the page leaves it out
+  Decided by a board: a board decided, 100 is a fixed value: the airdrop reads 100, the page leaves it out
+  Closed without pay: 0 in the airdrop's list, 2 counted apart on the page
+  the airdrop's own tasks, with these differences explained: {"paidTasks":90,"paidPft":331.5,"averageEvidenceQuality":90,"averageCompletion":94.6}
+Agent, tasknode_rewards with limit 2 (times shown as TIME):
+  {"networkMode":"legacy","chainId":"postfiatd","summary":{"last7Days":{"paidTasks":90,"paidPft":331.5,"averageEvidenceQuality":90,"averageCompletion":94.6,"tasksWithoutScores":3,"paidBelowOffer":5,"closedWithoutPay":2,"onOtherWallets":4},"last30Days":{"paidTasks":150,"paidPft":511.5,"averageEvidenceQuality":90.4,"averageCompletion":94.6,"tasksWithoutScores":3,"paidBelowOffer":5,"closedWithoutPay":2,"onOtherWallets":8}},"rewards":[{"taskId":"task_results_reward_pending","title":"Reward pending","status":"reward_decided","kind":"Personal","pft":2,"due":"No deadline","rewardedAt":"TIME","chainId":"postfiatd","lane":"legacy"},{"taskId":"task_results_paid_in_part","title":"Paid in part","status":"rewarded","kind":"Personal","pft":4.5,"due":"No deadline","offeredPft":5,"paidPft":4.5,"belowOffer":true,"badgeLimit":false,"scores":"recorded","evidenceQuality":82,"completion":95,"whatToFix":"The reviewer could not open the test run. Put the public link of the run beside the claim, and name the step that shows the result. Then say which file each number comes from. Then say which file each number comes from. Then say which file each number comes from. Then say which file each number come…","rewardedAt":"TIME","chainId":"postfiatd","lane":"legacy","txHash":"task_results_paid_in_part"}],"account":{"name":"made-up-owner","github":"made-up-owner","walletShort":"rMad…wner","networkMode":"legacy","chainId":"postfiatd"}}
+Agent, limit 50: 50 tasks in one call, 20 thousand characters
+Another member: 1 result on the page, 1 for the agent, 0 with the first member's wallet. Signed out: 401
+  the list a teammate sees: shows the task true, has a field of the results false
+  the member's regular list: shows the task true, has a field of the results false
+  the chat's task context: shows the task true, has a field of the results false
+  the public list of paid tasks: shows the task true, has a field of the results false
+  what the public profile is written from: shows the task true, has a field of the results false
+rewarded results ok: rows, totals and the agent agree, and nobody else gets them

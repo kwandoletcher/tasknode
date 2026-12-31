@@ -1,0 +1,158 @@
+name: rewarded-results
+on:
+  push:
+    branches: [ci/rewarded-results]
+permissions:
+  contents: read
+env:
+  UPSTREAM: 5cf18c1230e582341be99e7cea52f7434d7e8536
+  PR_HEAD: 8ea29571f5e2bb2ca210f53beffd762c4deffaf5
+  PG: postgres://tasknodeofficial:tasknodeofficial@127.0.0.1:5432
+  CHROME_BIN: google-chrome
+defaults:
+  run:
+    shell: bash
+jobs:
+  results:
+    name: Rewarded tab as a results page, on today's main and with the change
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: pgvector/pgvector@sha256:0a07c4114ba6d1d04effcce3385e9f5ce305eb02e56a3d35948a415a52f193ec
+        env:
+          POSTGRES_USER: tasknodeofficial
+          POSTGRES_PASSWORD: tasknodeofficial
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U tasknodeofficial -d postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 3
+          persist-credentials: false
+      - name: Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: "Set up. This commit's one parent is pull request head 8ea29571, one commit on postfiatorg/tasknode main 5cf18c12"
+        run: |
+          test "$(git rev-list --parents -n 1 HEAD)" = "$GITHUB_SHA $PR_HEAD"
+          test "$(git rev-list --parents -n 1 "$PR_HEAD")" = "$PR_HEAD $UPSTREAM"
+          sudo apt-get update -qq && sudo apt-get install -y -qq ripgrep > /dev/null
+          git fetch --quiet --depth=1 https://github.com/postfiatorg/tasknode "$UPSTREAM"
+          npm ci --no-audit --no-fund
+          for side in main change; do
+            git worktree add --quiet --detach "$RUNNER_TEMP/$side" "$(test $side = main && echo "$UPSTREAM" || echo "$PR_HEAD")"
+            ln -s "$PWD/node_modules" "$RUNNER_TEMP/$side/node_modules"
+          done
+          # Main gets the four new test files and nothing else.
+          for file in scripts/rewarded-results-fixture.mjs scripts/rewarded-results-postgres-smoke.mjs src/features/tasks/rewarded-results-browser.mjs src/features/tasks/rewarded-results-page.jsx; do
+            cp "$RUNNER_TEMP/change/$file" "$RUNNER_TEMP/main/$file"
+          done
+          git -C "$RUNNER_TEMP/main" status --short
+      - id: run
+        name: Run both new tests on main and on the change, each on its own new Postgres database with the same made-up rows
+        run: |
+          set +e
+          line() { grep -m1 -F -- "$2" "$RUNNER_TEMP/$1.txt" | sed 's/^ *//; s/ What to fix: .*//; s/, fix: .*//'; }
+          totals() { line change-database "$1" | sed -E 's/^[^{]*//; s/[{}"]//g; s/([a-z])([A-Z])/\1 \L\2/g; s/:/ /g; s/,/, /g'; }
+          REWARDED_RESULTS_NOW="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          export REWARDED_RESULTS_NOW TASKNODE_DATABASE_ENABLED=true
+          for side in main change; do
+            cd "$RUNNER_TEMP/$side"
+            for test in database page; do
+              psql "$PG/postgres" -qc "CREATE DATABASE results_${side}_${test}"
+              export DATABASE_URL="$PG/results_${side}_${test}" TASKNODE_STORE_PATH="$RUNNER_TEMP/$side-$test.json"
+              node scripts/migrate-db.mjs > /dev/null || exit 1
+              REWARDED_RESULTS_SURFACES="$RUNNER_TEMP/$side-lists.json" \
+                node "$(test $test = database && echo scripts/rewarded-results-postgres-smoke.mjs || echo src/features/tasks/rewarded-results-browser.mjs)" > "$RUNNER_TEMP/$side-$test.txt" 2>&1
+              echo "$side $test $?" >> "$RUNNER_TEMP/exits.txt"
+            done
+          done
+          cd "$RUNNER_TEMP"
+          {
+            echo "before=$(line main-page 'Paid in part:') | $(line main-page 'Paid without scores:')"
+            echo "after=$(line change-page 'Paid in part:') | $(line change-page 'Closed without pay:') | $(line change-page 'Paid without scores:') | $(line change-page 'Decided by a board:')"
+            echo "week=$(totals 'Last 7 days:')"
+            echo "month=$(totals 'Last 30 days:')"
+            echo "airdrop=$(line change-database 'Airdrop code' | sed 's/ Differences.*//') Differences: $(line change-database 'older tasks' | sed 's/, the page counts all//'); $(grep -c 'the airdrop reads 0' change-database.txt) without scores, read as 0; $(grep -c 'the airdrop reads 100' change-database.txt) decided by a board, read as 100; closed without pay: $(line change-database "in the airdrop's list" | sed 's/.*pay: //; s/counted apart //'). With these explained, its tasks give $(totals 'with these differences explained' | sed 's/average //g')"
+            echo "agent=$(line change-database 'Agent, limit 50')"
+            echo "others=$(line change-database 'Another member:')"
+            echo "lists=$(cmp main-lists.json change-lists.json && echo "the same $(wc -c < change-lists.json) bytes" || echo DIFFERENT)"
+            echo "shots=$(for shot in main/desktop change/desktop change/phone; do echo "${shot/\// } $(sha256sum "${shot%/*}/artifacts/rewarded-results/${shot#*/}.png" | cut -c1-16)"; done | paste -sd ',' | sed 's/,/, /g')"
+            echo "tests=main $(grep -hoE '^[0-9]+ wrong' main-database.txt main-page.txt | paste -sd ',' | sed 's/,/ and /'), change $(grep -hoE '^rewarded (results|tab) ok' change-database.txt change-page.txt | paste -sd ',' | sed 's/,/ and /')"
+          } >> "$GITHUB_OUTPUT"
+      - name: "Printed, main. ${{ steps.run.outputs.before }}"
+        run: cat "$RUNNER_TEMP/main-page.txt"
+      - name: "Printed, change. ${{ steps.run.outputs.after }}"
+        run: cat "$RUNNER_TEMP/change-page.txt"
+      - name: "Printed, 7 days. ${{ steps.run.outputs.week }}. 30 days. ${{ steps.run.outputs.month }}"
+        run: cat "$RUNNER_TEMP/change-database.txt"
+      - name: "Printed. ${{ steps.run.outputs.airdrop }}"
+        run: cat "$RUNNER_TEMP/main-database.txt"
+      - name: "Printed. ${{ steps.run.outputs.agent }}. ${{ steps.run.outputs.others }}. Teammate's list, regular list, chat, public list, public profile, main against change, run ids and times aside: ${{ steps.run.outputs.lists }}"
+        run: cat "$RUNNER_TEMP/exits.txt"
+      - id: suites
+        name: The team's unit and database test suites on the change
+        env:
+          TASKNODE_TEST_ADMIN_URL: postgres://tasknodeofficial:tasknodeofficial@127.0.0.1:5432/postgres
+        run: |
+          set +e
+          cd "$RUNNER_TEMP/change"
+          for suite in unit smoke db; do
+            npm run --silent "test:$suite" > "$RUNNER_TEMP/suite-$suite.txt" 2>&1
+            echo "$suite $?" >> "$RUNNER_TEMP/suites.txt"
+            grep -E '^(FAIL|not ok|✖)' "$RUNNER_TEMP/suite-$suite.txt"
+          done
+          echo "said=unit tests exit $(sed -n 's/^unit //p' "$RUNNER_TEMP/suites.txt"), unit smokes $(grep -c '^ok ' "$RUNNER_TEMP/suite-smoke.txt") ok, database $(grep -c '^ok ' "$RUNNER_TEMP/suite-db.txt") ok, $(grep -c '^FAIL ' "$RUNNER_TEMP/suite-smoke.txt" "$RUNNER_TEMP/suite-db.txt" | awk -F: '{ sum += $2 } END { print sum }') failed" >> "$GITHUB_OUTPUT"
+          cat "$RUNNER_TEMP/suites.txt"
+      - name: "Upload. Screenshots, first 16 of their SHA-256: ${{ steps.run.outputs.shots }}"
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: rewarded-results
+          path: |
+            ${{ runner.temp }}/*-database.txt
+            ${{ runner.temp }}/*-page.txt
+            ${{ runner.temp }}/suite-*.txt
+            ${{ runner.temp }}/main/artifacts/rewarded-results/*.png
+            ${{ runner.temp }}/change/artifacts/rewarded-results/*.png
+      - name: "Gate. New tests: ${{ steps.run.outputs.tests }}. Team's suites: ${{ steps.suites.outputs.said }}"
+        run: |
+          cd "$RUNNER_TEMP"
+          printf 'main database 1\nmain page 1\nchange database 0\nchange page 0\n' | diff - exits.txt
+          # On main both tests end at their own last check, not at an error on the way.
+          grep -q 'the member must see what each paid task was offered, paid and scored' main-database.txt
+          grep -q 'the tab must show what each paid task was offered, paid and scored' main-page.txt
+          printf 'unit 0\nsmoke 0\ndb 0\n' | diff - suites.txt
+          cmp main-lists.json change-lists.json
+          while read -r file expected; do grep -qF -- "$expected" "$file.txt" || { echo "missing in $file: $expected"; exit 1; }; done <<'END'
+          main-page Paid in part: 4.5 PFT, nothing
+          change-page Paid in part: 4.5 PFT, 4.5 of 5 PFT · Evidence quality 82 · Completion 95 What to fix: The reviewer could not
+          change-page Closed without pay: 0 PFT, 0 of 5 PFT · Evidence quality 0 · Completion 40
+          change-page Paid without scores: 4 PFT, No scores recorded
+          change-page Decided by a board: 20 PFT, 20 of 30 PFT · Decided by the board, not scored
+          change-page From the old site: 5 PFT, No scores recorded
+          change-database Last 7 days: {"paidTasks":90,"paidPft":331.5,"averageEvidenceQuality":90,"averageCompletion":94.6,"tasksWithoutScores":3,"paidBelowOffer":5,"closedWithoutPay":2,"onOtherWallets":4}
+          change-database Last 30 days: {"paidTasks":150,"paidPft":511.5,"averageEvidenceQuality":90.4,"averageCompletion":94.6,"tasksWithoutScores":3,"paidBelowOffer":5,"closedWithoutPay":2,"onOtherWallets":8}
+          change-database Airdrop code, same 7 days: 80 tasks, 301.5 PFT.
+          change-database 10 older tasks, 30 PFT: the airdrop stops at the newest 80
+          change-database Paid without scores: no score was recorded: the airdrop reads 0, the page leaves it out
+          change-database Paid without an event: no reward event: the airdrop reads 0, the page leaves it out
+          change-database Decided by a board: a board decided, 100 is a fixed value: the airdrop reads 100, the page leaves it out
+          change-database Closed without pay: 0 in the airdrop's list, 2 counted apart on the page
+          change-database {"paidTasks":90,"paidPft":331.5,"averageEvidenceQuality":90,"averageCompletion":94.6}
+          change-database Agent, limit 50: 50 tasks in one call
+          change-database Another member: 1 result on the page, 1 for the agent, 0 with the first member's wallet. Signed out: 401
+          END
+          # The expected output is kept beside this workflow. The run must print the same bytes.
+          cmp "$GITHUB_WORKSPACE/rewarded-results-output.txt" change-database.txt
+          cmp "$GITHUB_WORKSPACE/rewarded-results-page.txt" change-page.txt
