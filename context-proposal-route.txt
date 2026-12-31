@@ -1,0 +1,73 @@
+server/index.js, function routeApi: every line that defines parts or reads parts[4] or parts[5]
+main 5cf18c12
+205:   const parts = url.pathname.split("/").filter(Boolean);
+817:     const parts = url.pathname.split("/").filter(Boolean);
+818:     const result = await contextEditProposalAction({ action: parts[5] || "", method: req.method, proposalId: decodeURIComponent(parts[4] || ""), session });
+head 2940b29b
+205:   const parts = url.pathname.split("/").filter(Boolean);
+818:     const result = await contextEditProposalAction({ action: parts[5] || "", method: req.method, proposalId: decodeURIComponent(parts[4] || ""), session });
+
+head 2940b29b, the start of the function and the whole block
+178: async function routeApi(req, url, res) {
+...
+205:   const parts = url.pathname.split("/").filter(Boolean);
+...
+812:   if (await handleContextDocumentRoute({ json, req, res, session, url })) return true;
+813:   if (await handleContextRewriteRoute({ json, readJson, req, res, session, url })) return true;
+814:   if (await handleDeepResearchRoute({ json, readJson, req, res, session, url })) return true;
+815:   if (await handleDecisionRoute({ json, readJson, req, res, session, url })) return true;
+816: 
+817:   if (url.pathname.startsWith("/api/context/edit/proposals/")) {
+818:     const result = await contextEditProposalAction({ action: parts[5] || "", method: req.method, proposalId: decodeURIComponent(parts[4] || ""), session });
+819:     json(res, result.status, result.body);
+820:     return true;
+821:   }
+
+Main 5cf18c12, a running server
+stored at the start: version 1 "<h2>Goals</h2><p>Evenings only</p><p>Call Ann</p>"
+signed out
+  POST .../ID/apply: 401 Sign in before applying context edits. | edit: pending | stored: version 1 "<h2>Goals</h2><p>Evenings only</p><p>Call Ann</p>"
+accept
+  POST .../ID/apply: 200 Context updated. | edit: applied | stored: version 2 "Goals\nWeekends only\nCall Ann"
+accept an edit made for the older text
+  POST .../ID/apply: 409 The context document changed after this proposal was generated. Regenerate the edit against the latest document. | edit: pending | stored: version 2 "Goals\nWeekends only\nCall Ann"
+reject
+  POST .../ID/reject: 200 Context edit rejected. | edit: rejected | stored: version 2 "Goals\nWeekends only\nCall Ann"
+an action that does not exist
+  POST .../ID/other: 404 Unknown context edit proposal action. | edit: pending | stored: version 2 "Goals\nWeekends only\nCall Ann"
+an edit that does not exist
+  POST .../NONE/apply: 404 Context edit action failed. | stored: version 2 "Goals\nWeekends only\nCall Ann"
+
+Pull request head 2940b29b, a running server
+stored at the start: version 1 "<h2>Goals</h2><p>Evenings only</p><p>Call Ann</p>"
+signed out
+  POST .../ID/apply: 401 Sign in before applying context edits. | edit: pending | stored: version 1 "<h2>Goals</h2><p>Evenings only</p><p>Call Ann</p>"
+accept
+  POST .../ID/apply: 200 Context updated. | edit: applied | stored: version 2 "<h2>Goals</h2><p>Weekends only</p><p>Call Ann</p>"
+accept an edit made for the older text
+  POST .../ID/apply: 409 The context document changed after this proposal was generated. Regenerate the edit against the latest document. | edit: pending | stored: version 2 "<h2>Goals</h2><p>Weekends only</p><p>Call Ann</p>"
+reject
+  POST .../ID/reject: 200 Context edit rejected. | edit: rejected | stored: version 2 "<h2>Goals</h2><p>Weekends only</p><p>Call Ann</p>"
+an action that does not exist
+  POST .../ID/other: 404 Unknown context edit proposal action. | edit: pending | stored: version 2 "<h2>Goals</h2><p>Weekends only</p><p>Call Ann</p>"
+an edit that does not exist
+  POST .../NONE/apply: 404 Context edit action failed. | stored: version 2 "<h2>Goals</h2><p>Weekends only</p><p>Call Ann</p>"
+
+The same head with an undefined name in line 818, to show that this check sees it
+stored at the start: version 1 "<h2>Goals</h2><p>Evenings only</p><p>Call Ann</p>"
+signed out
+  POST .../ID/apply: 500 internal_error | edit: pending | stored: version 1 "<h2>Goals</h2><p>Evenings only</p><p>Call Ann</p>"
+accept
+  POST .../ID/apply: 500 internal_error | edit: pending | stored: version 1 "<h2>Goals</h2><p>Evenings only</p><p>Call Ann</p>"
+accept an edit made for the older text
+  POST .../ID/apply: 500 internal_error | edit: pending | stored: version 1 "<h2>Goals</h2><p>Evenings only</p><p>Call Ann</p>"
+reject
+  POST .../ID/reject: 500 internal_error | edit: pending | stored: version 1 "<h2>Goals</h2><p>Evenings only</p><p>Call Ann</p>"
+an action that does not exist
+  POST .../ID/other: 500 internal_error | edit: pending | stored: version 1 "<h2>Goals</h2><p>Evenings only</p><p>Call Ann</p>"
+an edit that does not exist
+  POST .../NONE/apply: 500 internal_error | stored: version 1 "<h2>Goals</h2><p>Evenings only</p><p>Call Ann</p>"
+
+The team's lint (npm run lint, part of the pull request's check) on server/index.js. Its rule no-undef finds undefined names
+head: nothing found
+broken: line 818: 'missing' is not defined. (no-undef), line 818: 'missing' is not defined. (no-undef)

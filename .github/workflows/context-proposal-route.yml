@@ -1,0 +1,97 @@
+name: context-proposal-route
+# Answers one question about pull request 5: does its server/index.js still answer the "Accept & save" and "Reject" requests?
+on:
+  push:
+    branches: [ci/context-proposal-route]
+permissions:
+  contents: read
+env:
+  UPSTREAM: 5cf18c1230e582341be99e7cea52f7434d7e8536
+  PR_HEAD: 2940b29bdeb009a4ee4027c26be8b945b4e0e75f
+  PG: postgres://tasknodeofficial:tasknodeofficial@127.0.0.1:5432
+defaults:
+  run:
+    shell: bash
+jobs:
+  route:
+    name: "POST /api/context/edit/proposals/ID/apply and /reject on a running server"
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: pgvector/pgvector@sha256:0a07c4114ba6d1d04effcce3385e9f5ce305eb02e56a3d35948a415a52f193ec
+        env:
+          POSTGRES_USER: tasknodeofficial
+          POSTGRES_PASSWORD: tasknodeofficial
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U tasknodeofficial -d postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 3
+          persist-credentials: false
+      - name: Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: "Set up. This commit's one parent is the pull request head 2940b29b, its parent is main 5cf18c12"
+        run: |
+          test "$(git rev-list --parents -n 1 HEAD)" = "$GITHUB_SHA $PR_HEAD"
+          test "$(git rev-list --parents -n 1 "$PR_HEAD")" = "$PR_HEAD $UPSTREAM"
+          npm ci --no-audit --no-fund
+          for side in "main $UPSTREAM" "head $PR_HEAD" "broken $PR_HEAD"; do
+            git worktree add --quiet --detach "$RUNNER_TEMP/${side% *}" "${side#* }"
+            ln -s "$PWD/node_modules" "$RUNNER_TEMP/${side% *}/node_modules"
+          done
+          # The third copy has the fault the question is about: the block uses a name that is not defined.
+          sed -i '818s/parts\[/missing[/g' "$RUNNER_TEMP/broken/server/index.js"
+          git -C "$RUNNER_TEMP/broken" diff --unified=0 | tail -n 2 | cut -c1-120
+          test "$(git -C "$RUNNER_TEMP/broken" diff --numstat)" = "$(printf '1\t1\tserver/index.js')"
+      - id: run
+        name: Send the requests to the three servers
+        run: |
+          set +o pipefail # eslint exits 1 when it finds something, which is the point here
+          export TASKNODE_DATABASE_ENABLED=true
+          for side in main head broken; do
+            cd "$RUNNER_TEMP/$side"
+            psql "$PG/postgres" -qc "CREATE DATABASE route_$side"
+            export DATABASE_URL="$PG/route_$side" TASKNODE_STORE_PATH="$RUNNER_TEMP/$side.json"
+            node scripts/migrate-db.mjs > /dev/null
+            node "$GITHUB_WORKSPACE/proposal-route-check.mjs" > "$RUNNER_TEMP/$side.txt"
+          done
+          cd "$RUNNER_TEMP"
+          lines() { git -C "$GITHUB_WORKSPACE" show "$1:server/index.js" | awk '/^async function routeApi/ { inside = 1 } inside && /const parts =|parts\[[45]\]/ { print NR ": " $0 } /^}/ { inside = 0 }'; }
+          {
+            echo "server/index.js, function routeApi: every line that defines parts or reads parts[4] or parts[5]"
+            echo "main 5cf18c12"; lines "$UPSTREAM"
+            echo "head 2940b29b"; lines "$PR_HEAD"
+            echo
+            echo "head 2940b29b, the start of the function and the whole block"
+            git -C "$GITHUB_WORKSPACE" show "$PR_HEAD:server/index.js" | awk 'NR == 178 || NR == 205 || (NR >= 812 && NR <= 821) { print NR ": " $0 } NR == 178 || NR == 205 { print "..." }'
+            for side in main head broken; do
+              echo
+              case $side in main) echo "Main 5cf18c12, a running server";; head) echo "Pull request head 2940b29b, a running server";; *) echo "The same head with an undefined name in line 818, to show that this check sees it";; esac
+              cat "$side.txt"
+            done
+            echo
+            echo "The team's lint (npm run lint, part of the pull request's check) on server/index.js. Its rule no-undef finds undefined names"
+            for side in head broken; do echo "$side: $(cd "$RUNNER_TEMP/$side" && npx --no-install eslint --format json server/index.js | node -e 'let text = ""; process.stdin.on("data", (part) => { text += part; }).on("end", () => { const [{ messages }] = JSON.parse(text); console.log(messages.length ? messages.map((one) => `line ${one.line}: ${one.message} (${one.ruleId})`).join(", ") : "nothing found"); })')"; done
+          } > route.txt
+          cat route.txt
+          said() { sed -n "s/^  POST .*\/$2: \([0-9]*\) .*| edit: \([a-z]*\) .*/\1 \2/p" "$1.txt" | sed -n "$3p"; }
+          for side in main head broken; do echo "$side=accept $(said $side apply 2), reject $(said $side reject 1)" >> "$GITHUB_OUTPUT"; done
+      - name: "Answers. Main: ${{ steps.run.outputs.main }}. Head 2940b29b: ${{ steps.run.outputs.head }}. Head with an undefined name in line 818: ${{ steps.run.outputs.broken }}"
+        run: |
+          test "${{ steps.run.outputs.main }}" = "accept 200 applied, reject 200 rejected"
+          test "${{ steps.run.outputs.head }}" = "accept 200 applied, reject 200 rejected"
+          test "${{ steps.run.outputs.broken }}" = "accept 500 pending, reject 500 pending"
+      - name: "Gate. The whole output is the file context-proposal-route.txt on this branch, byte for byte"
+        run: cmp "$GITHUB_WORKSPACE/context-proposal-route.txt" "$RUNNER_TEMP/route.txt" && sha256sum "$RUNNER_TEMP/route.txt"
