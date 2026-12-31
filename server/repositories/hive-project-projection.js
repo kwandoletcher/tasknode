@@ -637,6 +637,21 @@ export function projectArchivedForIndex(project = {}) {
   return status === "archived" || projectHasOperatorArchiveLock({ metadata_json: project.metadata });
 }
 
+// Archived boards leave their tasks out of the document, so their totals come counted from the database.
+// They replace what was loaded: a board locked by the operator may still carry its tasks.
+export function applyArchivedTotals(projects = {}, rows = []) {
+  const totals = new Map(rows.map((row) => [row.project_id, row]));
+  for (const project of Object.values(projects).filter(projectArchivedForIndex)) {
+    const row = totals.get(project.id) || {};
+    const tasks = safeArray(row.task_states).map((state) => ({ state }));
+    project.taskCount = tasks.length;
+    project.tasksInFlight = tasks.filter(taskIsInFlight).length;
+    project.terminalTaskCount = tasks.filter(taskIsTerminal).length;
+    project.contributorCount = intValue(row.contributor_count);
+    project.pftPaid = numeric(row.pft_paid);
+  }
+}
+
 export function archivedBoardIndexEntry(project = {}) {
   const metadata = safeObject(project.metadata);
   const archivedAt = safeText(
@@ -664,7 +679,8 @@ export function archivedBoardIndexEntry(project = {}) {
     summary: project.summary,
     status: "archived",
     priority: intValue(project.priority),
-    pft: numeric(project.pft),
+    // What the board paid. Offers that were refused or cancelled are not in it.
+    pft: numeric(project.pftPaid ?? safeArray(project.tasks).reduce((sum, task) => sum + (task.state === "rewarded" ? numeric(task.pft) : 0), 0)),
     taskCount: intValue(project.taskCount),
     tasksInFlight: intValue(project.tasksInFlight),
     terminalTaskCount: intValue(project.terminalTaskCount),
@@ -683,6 +699,7 @@ export function documentFromRows({
   taskRows = [],
   activityRows = [],
   pendingGenerationRows = [],
+  archivedTotalRows = null,
   projectCommentsByProject = {},
   productDocs: _productDocs = [],
   boardSecretaryMemos: _boardSecretaryMemos = [],
@@ -731,6 +748,7 @@ export function documentFromRows({
   }
   applyWalletIdentitiesToProjects(projects, walletIdentities, publicProfileIds, operatorDisclosures);
   populateDerivedProjectRollups(projects, viewer);
+  if (archivedTotalRows) applyArchivedTotals(projects, archivedTotalRows);
 
   const visibleProjects = Object.fromEntries(
     Object.values(projects)

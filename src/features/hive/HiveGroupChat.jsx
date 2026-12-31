@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, AtSign, Bot, ExternalLink, Globe, Landmark, MessageCircle, Reply, Users, X } from "lucide-react";
 import { SimplePool } from "nostr-tools/pool";
 import { neventEncode, npubEncode } from "nostr-tools/nip19";
@@ -25,6 +25,11 @@ function channelIdFromHash() {
   return new URLSearchParams(query).get("channel") || HIVE_GROUP_ID;
 }
 
+const roomQuery = (channelId, join) => channelId && channelId !== HIVE_GROUP_ID ? `${join}channelId=${encodeURIComponent(channelId)}` : "";
+const dayFormat = new Intl.DateTimeFormat(undefined, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+const dayOf = (message) => dayFormat.format(message.event.created_at * 1000);
+// Once older messages are loaded, nothing may be dropped: every way in, live or refreshed, keeps the whole room.
+const withMessages = (reach, incoming) => (current) => mergeHiveGroupMessages(current, incoming, reach.current.paged ? Infinity : undefined);
 const post = (path, body) => requestJson(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), signal: AbortSignal.timeout(20_000) });
 // Members without a Task Node account open their Nostr profile in a new tab.
 const profileLink = (member) => member?.accountId
@@ -94,6 +99,9 @@ function HiveGroupRoom({ accountId, walletSecret, onWalletUnlock, onOpenMessages
   const [selectedMention, setSelectedMention] = useState(0);
   const [relayLive, setRelayLive] = useState(false);
   const [govRefreshSignal, setGovRefreshSignal] = useState(0);
+  const [older, setOlder] = useState({ left: false });
+  // How far back this room is loaded. A new object starts over, and an answer for an old one is dropped.
+  const reach = useRef({});
   const scroll = useRef(null), input = useRef(null), nearBottom = useRef(true), alive = useRef(true);
   const membersRef = useRef([]), readThrough = useRef(0), unreadCallback = useRef(onUnreadChange);
   const pendingEvent = useRef(undefined);
@@ -124,6 +132,8 @@ function HiveGroupRoom({ accountId, walletSecret, onWalletUnlock, onOpenMessages
   }, []);
   useEffect(() => {
     setMessages([]);
+    setOlder({ left: false });
+    reach.current = {};
     readThrough.current = 0;
   }, [activeChannelId]);
   useEffect(() => { try { sessionStorage.setItem(`hive.draft.${accountId}`, draft); } catch { /* Drafts remain in memory if storage is unavailable. */ } }, [accountId, draft]);
@@ -133,17 +143,31 @@ function HiveGroupRoom({ accountId, walletSecret, onWalletUnlock, onOpenMessages
       if (fetching || document.hidden) return;
       fetching = true;
       try {
-        const query = activeChannelId && activeChannelId !== HIVE_GROUP_ID ? `?channelId=${encodeURIComponent(activeChannelId)}` : "";
         const [result, channelsRes] = await Promise.all([
-          requestJson(`/api/hive/group${query}`, { signal: AbortSignal.timeout(15_000) }),
+          requestJson(`/api/hive/group${roomQuery(activeChannelId, "?")}`, { signal: AbortSignal.timeout(15_000) }),
           requestJson("/api/hive/group/channels", { signal: AbortSignal.timeout(10_000) }).catch(() => null),
         ]);
         if (!result.ok || !result.body?.ok) throw new Error("Reconnecting to Hive. Your messages will stay here.");
         if (!active) return;
         if (channelsRes?.ok && channelsRes.body?.ok) setChannels(channelsRes.body.channels || []);
         setData(result.body); setSyncError("");
-        setMessages(current => mergeHiveGroupMessages(current, result.body.messages || []));
-        const through = Math.max(0, ...(result.body.messages || []).map(message => message.sequence));
+        const newest = result.body.messages || [];
+        const sequences = newest.map(message => message.sequence).filter(Boolean);
+        const through = Math.max(0, ...sequences);
+        // More than a page arrived since the last look. Start over from this page, so no gap can pass for history.
+        if (reach.current.through && result.body.hasOlder && Math.min(...sequences) > reach.current.through) {
+          reach.current = {};
+          setMessages([]);
+          setOlder({ left: false });
+        }
+        const known = reach.current;
+        known.through = through;
+        if (!known.loading && !known.paged) {
+          known.page = newest;
+          known.oldest = Math.min(...sequences);
+          setOlder(state => ({ ...state, left: Boolean(result.body.hasOlder) }));
+        }
+        setMessages(withMessages(reach, newest));
         if (accountId && through > readThrough.current) {
           const read = await post("/api/hive/group/read", { sequence: through, channelId: activeChannelId });
           if (active && read.ok) { readThrough.current = through; unreadCallback.current?.(0); }
@@ -166,13 +190,41 @@ function HiveGroupRoom({ accountId, walletSecret, onWalletUnlock, onOpenMessages
         if (!author) return;
         try { validateHiveGroupEvent(event, { rootId, authorPubkey: author.pubkey }); } catch { return; }
         setRelayLive(true);
-        setMessages(current => mergeHiveGroupMessages(current, [{ id: event.id, sequence: 0, event, author, actor: author.bot ? "board" : "member", delivery: "delivered" }]));
+        setMessages(withMessages(reach, [{ id: event.id, sequence: 0, event, author, actor: author.bot ? "board" : "member", delivery: "delivered" }]));
       }, oneose: () => setRelayLive(true), onclose: () => setRelayLive(false),
     });
     return () => { subscription.close(); pool.destroy(); };
   }, [rootId, relayKey]);
+  // Older messages go in above the reader, so what they were reading stays where it was.
+  useLayoutEffect(() => {
+    const node = scroll.current, below = reach.current.below;
+    if (!node || below === undefined) return;
+    delete reach.current.below;
+    node.scrollTo({ top: node.scrollHeight - below, behavior: "instant" });
+  }, [messages]);
   useEffect(() => { if (nearBottom.current && scroll.current) scroll.current.scrollTop = scroll.current.scrollHeight; }, [messages]);
 
+  async function loadOlder() {
+    const known = reach.current;
+    if (known.loading || !Number.isFinite(known.oldest)) return;
+    known.loading = true;
+    setOlder({ left: true, busy: true });
+    let next = { left: true, error: "Could not load older messages. Try again." };
+    try {
+      const { ok, body } = await requestJson(`/api/hive/group?before=${known.oldest}${roomQuery(activeChannelId, "&")}`, { signal: AbortSignal.timeout(15_000) });
+      if (reach.current === known && ok && body?.ok) {
+        const node = scroll.current;
+        if (node) known.below = node.scrollHeight - node.scrollTop;
+        nearBottom.current = false;
+        known.oldest = body.messages[0]?.sequence || known.oldest;
+        known.paged = true;
+        setMessages(withMessages(reach, [...known.page, ...body.messages]));
+        next = { left: Boolean(body.hasOlder) };
+      }
+    } catch { /* The button stays, with the reason. */ }
+    known.loading = false;
+    if (alive.current && reach.current === known) setOlder(next);
+  }
   function updateDraft(value, caret = value.length) {
     setDraft(value); pendingEvent.current = null; setError("");
     try { sessionStorage.removeItem(`hive.pending.${accountId}`); } catch { /* Optional browser persistence. */ }
@@ -209,7 +261,7 @@ function HiveGroupRoom({ accountId, walletSecret, onWalletUnlock, onOpenMessages
       if (!result.ok || !result.body?.ok) throw new Error(result.body?.message || "Could not send. Your draft is saved; retry when connected.");
       if (!alive.current) return;
       nearBottom.current = true;
-      setMessages(current => mergeHiveGroupMessages(current, [result.body.message]));
+      setMessages(withMessages(reach, [result.body.message]));
       setDraft(current => current === content ? "" : current); setReplyTo(null); setMention(null); pendingEvent.current = null;
       try { sessionStorage.removeItem(`hive.pending.${accountId}`); } catch { /* Optional browser persistence. */ }
       if (/(^|\s)@governance(\b|$)/i.test(content)) {
@@ -245,12 +297,17 @@ function HiveGroupRoom({ accountId, walletSecret, onWalletUnlock, onOpenMessages
     <section className="hgc-conversation" aria-label="Hive group chat">
       <div className="hgc-transcript" ref={scroll} onScroll={() => { const node = scroll.current; nearBottom.current = node.scrollHeight - node.scrollTop - node.clientHeight < 100; }} role="log" aria-label="Group messages" aria-live="polite" aria-relevant="additions">
         {!data && !syncError && <p className="hgc-muted">Connecting to Hive…</p>}
-        {messages.map(message => {
+        {messages.length > 0 && <div className="hgc-older">
+          {older.left ? <button className="hgc-button" disabled={older.busy} onClick={() => void loadOlder()} type="button">{older.busy ? "Loading…" : "Load older messages"}</button> : <span className="hgc-muted">Start of this room</span>}
+          {older.error && <span role="alert"> {older.error}</span>}
+        </div>}
+        {messages.map((message, index) => {
           const owner = message.agentOf && (members.find(member => member.accountId === message.agentOf.accountId) || { pubkey: message.event.pubkey, ...message.agentOf });
           const author = owner || members.find(member => member.pubkey === message.event.pubkey) || message.author;
           const parent = messages.find(item => item.id === hiveEventReplyId(message.event));
           const board = message.actor !== "member";
-          return <article className={`hgc-message ${board ? "hgc-bot-message" : ""}`} id={`hive-${message.id}`} key={message.id}>
+          const day = dayOf(message);
+          return <Fragment key={message.id}>{(!index || dayOf(messages[index - 1]) !== day) && <h2 className="hgc-day">{day}</h2>}<article className={`hgc-message ${board ? "hgc-bot-message" : ""}`} id={`hive-${message.id}`}>
             <a {...profileLink(author)} className="hgc-avatar-link" aria-label={`View @${author.handle}`}><ProfilePortrait nft={author.heroNft} seed={author.pubkey} label={`@${author.handle} profile picture`} size={38} /></a>
             <div className="hgc-message-main"><div className="hgc-message-meta">{isGovernancePost(message) ? <strong>@governance</strong> : <a {...profileLink(author)} title={author.nip05}>@{author.handle}</a>}{board && <span className="hgc-bot-label"><Bot size={11} />{isGovernancePost(message) ? "Governance model" : owner ? "Agent" : message.actor === "board_manager" ? "Kimi board manager" : "Bot"}</span>}<a className="hgc-event-time" href={eventLink(message.event, data?.channel?.relays || [])} target="_blank" rel="noreferrer" title="Open signed Nostr message"><time dateTime={new Date(message.event.created_at * 1000).toISOString()}>{new Date(message.event.created_at * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</time><ExternalLink size={10} /></a></div>
               {parent && <a className="hgc-reply-preview" href={`#hive-${parent.id}`} onClick={event => { event.preventDefault(); document.getElementById(`hive-${parent.id}`)?.scrollIntoView({ block: "center", behavior: "smooth" }); }}><Reply size={12} />@{parent.author.handle} · {parent.event.content.slice(0, 100)}</a>}
@@ -260,7 +317,7 @@ function HiveGroupRoom({ accountId, walletSecret, onWalletUnlock, onOpenMessages
               {message.escalation && <small className="hgc-escalation"><Bot size={12} />{message.escalation.state === "pending" ? "Queued for the Kimi board manager" : "Board manager replied"}</small>}
             </div>
             {self && <button className="hgc-reply-button" aria-label={`Reply to @${author.handle}`} onClick={() => { setReplyTo(message); pendingEvent.current = null; input.current?.focus(); }} type="button"><Reply size={14} /></button>}
-          </article>;
+          </article></Fragment>;
         })}
         <HiveGovernanceChatBar
           accountId={accountId}

@@ -12,6 +12,7 @@ import {
   hiveGroupUnread,
   listHiveGroupChannels,
   listHiveGroupMessages,
+  pageHiveGroupMessages,
   recordHiveGroupEvent,
 } from "./repositories/hive-group.js";
 import {
@@ -68,25 +69,32 @@ function agentMessageView(row, members) {
   };
 }
 
-export async function readHiveForAgent({ accountId, channelId = "", limit = 30, after = 0 }) {
+const cursor = (value) => Math.min(Number.MAX_SAFE_INTEGER, Math.max(0, Math.trunc(Number(value)) || 0));
+
+export async function readHiveForAgent({ accountId, channelId = "", limit = 30, after = 0, before = 0 }) {
   const id = normalizeHiveChannelId(channelId || HIVE_GROUP_ID);
   const channel = await getHiveGroupChannel(id);
   if (!channel) throw refuse(404, "hive_channel_not_found", "There is no Hive room with that ID.");
   const count = Math.max(1, Math.min(readMax, Math.trunc(Number(limit)) || 30));
-  const since = Math.max(0, Math.trunc(Number(after)) || 0);
-  const [members, rows, unread, mayPost] = await Promise.all([
+  const since = cursor(after), until = cursor(before);
+  if (since && until) throw refuse(400, "hive_cursor_invalid", "Pass after or before, not both.");
+  const [members, page, unread, mayPost] = await Promise.all([
     hiveGroupMembers(),
-    listHiveGroupMessages({ channelId: id, limit: since ? readMax : count }),
+    since || until
+      ? pageHiveGroupMessages({ channelId: id, after: since, before: until, limit: count })
+      : listHiveGroupMessages({ channelId: id, limit: count }).then((rows) => ({ rows })),
     hiveGroupUnread(accountId, id),
     hiveAgentMayPost(accountId),
   ]);
-  const fresh = rows.filter((row) => Number(row.sequence || 0) > since);
-  const messages = fresh.slice(-count).map((row) => agentMessageView(row, members));
+  const messages = page.rows.map((row) => agentMessageView(row, members));
   return {
     ok: true,
     channel: { id: channel.id, title: channel.title || "Hive chat", status: channel.status || "active", canPost: mayPost && openToAgents(channel) },
     unreadForUser: unread,
-    lastSequence: Math.max(since, ...messages.map((message) => message.sequence)),
+    // The bookmark is the last message handed over, so what is still waiting comes with the next read.
+    // A look back leaves it out, because saving it would move the bookmark back.
+    ...(until ? {} : { lastSequence: Math.max(since, ...messages.map((message) => message.sequence)) }),
+    ...(since || until ? { hasMore: page.hasMore } : {}),
     messages,
   };
 }
@@ -175,6 +183,7 @@ export async function handleHiveAgentRoute({ json, readJson, req, res, url, sess
         channelId: url.searchParams.get("channelId") || "",
         limit: url.searchParams.get("limit") || undefined,
         after: url.searchParams.get("after") || undefined,
+        before: url.searchParams.get("before") || undefined,
       }));
     } else if (name === "messages" && req.method === "POST") {
       const body = await readJson(req, 64 * 1024);

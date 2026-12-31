@@ -177,14 +177,16 @@ export const mcpTools = [
   },
   {
     name: "tasknode_hive_read",
-    description: "Read Hive Chat, the network's public group chat. Newest last. To check for new messages, pass the lastSequence from your previous read as after.",
+    description: "Read Hive Chat, the network's public group chat. Newest last. To check for new messages, pass the lastSequence from your previous read as after. They come oldest first, and hasMore true means more are waiting: read again with the new lastSequence.",
     properties: {
       limit: { type: "integer", minimum: 1, maximum: 100, description: "How many messages. Default 30." },
       after: { type: "integer", minimum: 0, description: "Only messages after this sequence." },
+      before: { type: "integer", minimum: 0, description: "Look back: the messages just before this sequence. Not with after." },
       channelId: text("Room ID from tasknode_hive_channels. Default: the main Hive chat."),
     },
-    route: ({ limit, after, channelId } = {}) => ["GET", `hive/messages?${new URLSearchParams({
-      ...(limit ? { limit: String(limit) } : {}), ...(after ? { after: String(after) } : {}), ...(channelId ? { channelId } : {}),
+    route: ({ limit, after, before, channelId } = {}) => ["GET", `hive/messages?${new URLSearchParams({
+      ...(limit ? { limit: String(limit) } : {}), ...(after ? { after: String(after) } : {}), ...(before ? { before: String(before) } : {}),
+      ...(channelId ? { channelId } : {}),
     })}`],
   },
   {

@@ -14,6 +14,7 @@ import { deriveNetworkTaskStatusPacketFromRow } from "./network-task-status.js";
 
 import {
   documentFromRows,
+  projectArchivedForIndex,
   enrichTaskWithWalletIdentity,
   hiveWalletAccountsFromRows,
   hiveWalletsFromRows,
@@ -515,6 +516,38 @@ export async function syncNetworkProjectsWithLatestHiveSecretary() {
   });
 }
 
+// Counted as on active boards: a task is a board row with a task projection, an operator is a wallet that
+// holds one of them or is listed on the board.
+async function countArchivedBoards(projectRows) {
+  const ids = projectRows
+    .filter((row) => projectArchivedForIndex({ status: row.status, metadata: safeObject(row.metadata_json) }))
+    .map((row) => row.id);
+  if (!ids.length) return [];
+  const { rows } = await query(
+    `
+      WITH tasks AS (
+        SELECT refs.project_id, projection.status, projection.reward_actual_pft,
+               COALESCE(NULLIF(projection.subject_wallet, ''), refs.assignee_wallet) AS wallet
+        FROM network_project_task_refs refs
+        JOIN task_projections projection ON projection.task_id = refs.task_id
+        WHERE refs.task_id <> '' AND refs.project_id = ANY($1::text[])
+      ), operators AS (
+        SELECT project_id, wallet FROM tasks
+        UNION
+        SELECT project_id, wallet_address FROM network_project_contributors
+        WHERE status <> 'archived' AND project_id = ANY($1::text[])
+      )
+      SELECT board.project_id,
+             ARRAY(SELECT status FROM tasks WHERE tasks.project_id = board.project_id) AS task_states,
+             (SELECT sum(reward_actual_pft) FROM tasks WHERE tasks.project_id = board.project_id AND status = 'rewarded') AS pft_paid,
+             (SELECT count(*)::int FROM operators WHERE operators.project_id = board.project_id AND wallet <> '') AS contributor_count
+      FROM unnest($1::text[]) AS board(project_id)
+    `,
+    [ids]
+  );
+  return rows;
+}
+
 export async function getHiveProjectsDocument({
   includeEmptyActive = false,
   viewerAccountId = "",
@@ -701,6 +734,7 @@ export async function getHiveProjectsDocument({
       `
     ),
   ]);
+  const archivedTotalRows = await countArchivedBoards(projectsResult.rows);
   const productDocs = await getCurrentProjectProductDocs({
     projectIds: projectsResult.rows.map((row) => row.id),
   });
@@ -737,6 +771,7 @@ export async function getHiveProjectsDocument({
     taskRows: tasksResult.rows,
     activityRows: activityResult.rows,
     pendingGenerationRows: pendingGenerationResult.rows,
+    archivedTotalRows,
     projectCommentsByProject,
     productDocs,
     boardSecretaryMemos,

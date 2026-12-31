@@ -234,6 +234,7 @@
     "scripts/decisions-repository-smoke.mjs",
     "scripts/direct-write-submission-review-postgres-smoke.mjs",
     "scripts/docs-folders-smoke.mjs",
+    "scripts/hive-history-postgres-smoke.mjs",
     "scripts/hive-reports-smoke.mjs",
     "scripts/index-viewer-smoke.mjs",
     "scripts/inference-persistence-smoke.mjs",

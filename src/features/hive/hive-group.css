@@ -13,3 +13,4 @@
 .hgc-gov-inline-actions{display:flex;align-items:center;gap:8px;margin-top:8px}
 .hgc-gov-danger{border-color:var(--tn-dark-danger, #b54534)!important;color:var(--tn-dark-danger, #b54534)!important}
 .hgc-gov-mention-icon{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--tn-dark-bg, #eef3e5);color:var(--tn-dark-success, #4a6337);flex-shrink:0}
+.hgc-older{text-align:center}.hgc-day{margin:18px 0 4px;padding-top:10px;border-top:1px solid var(--hgc-line);color:var(--hgc-muted);font-size:11px;font-weight:600;letter-spacing:0;text-align:center}
