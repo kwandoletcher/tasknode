@@ -1,0 +1,112 @@
+name: evidence-reading
+on:
+  push:
+    branches: [ci/evidence-reading]
+permissions:
+  contents: read
+env:
+  UPSTREAM: 5cf18c1230e582341be99e7cea52f7434d7e8536
+  PR_HEAD: ae1e93f8dcf26686fab1aa45f294ead3f9a7db8b
+  PG: postgres://tasknodeofficial:tasknodeofficial@127.0.0.1:5432
+  CHROME_BIN: google-chrome
+defaults:
+  run:
+    shell: bash
+jobs:
+  reading:
+    name: What the reviewer is told about each link, on today's main and on the pull request
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: pgvector/pgvector@sha256:0a07c4114ba6d1d04effcce3385e9f5ce305eb02e56a3d35948a415a52f193ec
+        env:
+          POSTGRES_USER: tasknodeofficial
+          POSTGRES_PASSWORD: tasknodeofficial
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U tasknodeofficial -d postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 3
+          persist-credentials: false
+      - name: Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: "Set up. Pull request ae1e93f8 is one commit on postfiatorg/tasknode main 5cf18c12"
+        run: |
+          test "$(git rev-list --parents -n 1 HEAD)" = "$GITHUB_SHA $PR_HEAD"
+          test "$(git rev-parse "$PR_HEAD^")" = "$UPSTREAM"
+          git fetch --quiet --depth=1 https://github.com/postfiatorg/tasknode "$UPSTREAM"
+          npm ci --no-audit --no-fund
+          for side in main fix; do
+            git worktree add --quiet --detach "$RUNNER_TEMP/$side" "$(test $side = main && echo "$UPSTREAM" || echo "$PR_HEAD")"
+            ln -s "$PWD/node_modules" "$RUNNER_TEMP/$side/node_modules"
+          done
+          # Main gets the four new test files and nothing else.
+          for file in scripts/evidence-reading-fixture.mjs scripts/evidence-reading-postgres-smoke.mjs src/features/tasks/evidence-reading-browser.mjs src/features/tasks/evidence-reading-page.jsx; do
+            cp "$RUNNER_TEMP/fix/$file" "$RUNNER_TEMP/main/$file"
+          done
+          git -C "$RUNNER_TEMP/main" status --short
+      - id: run
+        name: Run both new tests on main and on the pull request, each on its own new Postgres database
+        run: |
+          set +e
+          told() { awk -v name="$2" '$0 == name { getline; sub(/^ *reviewer: /, ""); sub(/ *$/, ""); print; exit }' "$RUNNER_TEMP/$1-database.txt"; }
+          for side in main fix; do
+            cd "$RUNNER_TEMP/$side"
+            for test in database page; do
+              psql "$PG/postgres" -qc "CREATE DATABASE reading_${side}_${test}"
+              export DATABASE_URL="$PG/reading_${side}_${test}" TASKNODE_DATABASE_ENABLED=true TASKNODE_STORE_PATH="$RUNNER_TEMP/$side-$test.json"
+              node scripts/migrate-db.mjs > /dev/null || exit 1
+              node "$(test $test = database && echo scripts/evidence-reading-postgres-smoke.mjs || echo src/features/tasks/evidence-reading-browser.mjs)" > "$RUNNER_TEMP/$side-$test.txt" 2>&1
+              echo "$side $test $?" >> "$RUNNER_TEMP/exits.txt"
+            done
+            {
+              echo "${side}_once=direct link: $(told $side 'direct link'); redirect: $(told $side redirect); gist: $(told $side gist); missing link: $(told $side 'missing link'); $(grep -m1 -o 'note for the reviewer.*' "$RUNNER_TEMP/$side-database.txt" | sed 's/.*in words/a summary, a gist, a long page and an answer in words/')"
+              echo "${side}_second=server error: $(told $side 'server error the second time' | sed 's/It was read at.*Opened again at [^,]*, it/Opened again, it/'); gone: $(told $side 'gone the second time'); refused: $(told $side 'refused the second time')"
+              echo "${side}_cut=long page: $(told $side 'long page'); long file: $(told $side 'long file'); long pull request: $(told $side 'long pull request')"
+              echo "${side}_member=$(grep -E '^with-the-' "$RUNNER_TEMP/$side-page.txt" | paste -sd ';' | sed 's/;/; /g')"
+              echo "${side}_tests=$(grep -hoE '^[0-9]+ wrong|^evidence (reading|list) ok' "$RUNNER_TEMP/$side-database.txt" "$RUNNER_TEMP/$side-page.txt" | paste -sd ',' | sed 's/,/, /g')"
+            } >> "$GITHUB_OUTPUT"
+          done
+      - name: "Gate. Stops the run unless both new tests fail on main, on their own last check, and pass on the pull request"
+        run: |
+          printf 'main database 1\nmain page 1\nfix database 0\nfix page 0\n' | diff - "$RUNNER_TEMP/exits.txt" || { cat "$RUNNER_TEMP"/*-*.txt; exit 1; }
+          grep -q 'the reviewer and the member must be told how each link was read' "$RUNNER_TEMP/main-database.txt"
+          grep -q 'the member must see how each link was read' "$RUNNER_TEMP/main-page.txt"
+      - name: "Printed, main, counted once? ${{ steps.run.outputs.main_once }}"
+        run: cat "$RUNNER_TEMP/main-database.txt"
+      - name: "Printed, main, failed the second time. ${{ steps.run.outputs.main_second }}"
+        run: "true"
+      - name: "Printed, main, told about the cut? ${{ steps.run.outputs.main_cut }}"
+        run: "true"
+      - name: "Printed, main, the member's list. ${{ steps.run.outputs.main_member }}. Tests: ${{ steps.run.outputs.main_tests }}"
+        run: cat "$RUNNER_TEMP/main-page.txt"
+      - name: "Printed, fix, counted once? ${{ steps.run.outputs.fix_once }}"
+        run: cat "$RUNNER_TEMP/fix-database.txt"
+      - name: "Printed, fix, failed the second time. ${{ steps.run.outputs.fix_second }}"
+        run: "true"
+      - name: "Printed, fix, told about the cut? ${{ steps.run.outputs.fix_cut }}"
+        run: "true"
+      - name: "Printed, fix, the member's list. ${{ steps.run.outputs.fix_member }}. Tests: ${{ steps.run.outputs.fix_tests }}"
+        run: cat "$RUNNER_TEMP/fix-page.txt"
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: evidence-reading
+          path: |
+            ${{ runner.temp }}/*-database.txt
+            ${{ runner.temp }}/*-page.txt
+            ${{ runner.temp }}/fix/artifacts/evidence-reading/*.png
+            ${{ runner.temp }}/main/artifacts/evidence-reading/*.png
