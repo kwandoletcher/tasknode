@@ -1,0 +1,39 @@
+tasknode_rewards: how many of the rows are paid tasks with a result
+Printed by scripts/rewarded-results-postgres-smoke.mjs on a new Postgres database, with the same made-up members for both commits.
+
+First commit, 8ea29571. The test fails:
+Agent, limit 50: 47 paid tasks, 47 with a result; also 2 unpaid, 1 pending; 50 rows
+Agent, limit 2: 1 paid tasks, 1 with a result; also 0 unpaid, 1 pending; 2 rows
+Member with 59 paid, 1 unpaid and 4 pending, limit 50: 45 paid tasks, 45 with a result; also 1 unpaid, 4 pending; 50 rows
+Member with 5 paid and 2 pending, limit 50: 5 paid tasks, 5 with a result; also 0 unpaid, 2 pending; 7 rows
+The same member, limit 2.5: 1 paid tasks, 0 with a result; also 0 unpaid, 1 pending; 2 rows
+Member with 12 unpaid before 5 paid, limit 4: 0 paid tasks, 0 with a result; also 4 unpaid, 0 pending; 4 rows
+- Agent, limit 50: paid, with a result, unpaid, pending, rows: [47,47,2,1,50], should be [50,50,2,1,53]
+- Agent, limit 2: paid, with a result, unpaid, pending, rows: [1,1,0,1,2], should be [2,2,1,1,4]
+- Member with 59 paid, 1 unpaid and 4 pending, limit 50: paid, with a result, unpaid, pending, rows: [45,45,1,4,50], should be [50,50,1,4,55]
+- The same member, limit 2.5: paid, with a result, unpaid, pending, rows: [1,0,0,1,2], should be [2,2,0,1,3]
+- Member with 12 unpaid before 5 paid, limit 4: paid, with a result, unpaid, pending, rows: [0,0,4,0,4], should be [4,4,4,0,8]
+
+Second commit, the head of the pull request. The test passes:
+Agent, limit 50: 50 paid tasks, 50 with a result; also 2 unpaid, 1 pending; 53 rows
+Agent, limit 2: 2 paid tasks, 2 with a result; also 1 unpaid, 1 pending; 4 rows
+Member with 59 paid, 1 unpaid and 4 pending, limit 50: 50 paid tasks, 50 with a result; also 1 unpaid, 4 pending; 55 rows
+Member with 5 paid and 2 pending, limit 50: 5 paid tasks, 5 with a result; also 0 unpaid, 2 pending; 7 rows
+The same member, limit 2.5: 2 paid tasks, 2 with a result; also 0 unpaid, 1 pending; 3 rows
+Member with 12 unpaid before 5 paid, limit 4: 4 paid tasks, 4 with a result; also 4 unpaid, 0 pending; 8 rows
+
+The code path on the second commit, listTaskProjectionRewards in server/repositories/tasks.js:
+    // The limit counts paid tasks, and the list ends when it is reached. Tasks closed without pay and pending rewards on
+    // the way there use up no place. They are listed too, at most as many again.
+    let paid = 0;
+    let beside = 0;
+    return {
+      rewards: rows
+        .map((row) => publicTask(row))
+        .filter((task) => taskStatusTab(task.statusKey) === "rewarded")
+        .filter((task) => {
+          if (paid === normalizedLimit) return false;
+          if (task.statusKey !== "rewarded" || task.pft <= 0) return (beside += 1) <= normalizedLimit;
+          paid += 1;
+          return true;
+        }),
