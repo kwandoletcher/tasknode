@@ -1,0 +1,140 @@
+name: hive-history
+on:
+  push:
+    branches: [ci/hive-history]
+permissions:
+  contents: read
+env:
+  UPSTREAM: 5cf18c1230e582341be99e7cea52f7434d7e8536
+  PR_HEAD: 7ab4563e1e87b09303038640651a0418b418cfeb
+  PG: postgres://tasknodeofficial:tasknodeofficial@127.0.0.1:5432
+  CHROME_BIN: google-chrome
+defaults:
+  run:
+    shell: bash
+jobs:
+  history:
+    name: Hive's history, on today's main and on the pull request
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: pgvector/pgvector@sha256:0a07c4114ba6d1d04effcce3385e9f5ce305eb02e56a3d35948a415a52f193ec
+        env:
+          POSTGRES_USER: tasknodeofficial
+          POSTGRES_PASSWORD: tasknodeofficial
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U tasknodeofficial -d postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 3
+          persist-credentials: false
+      - name: Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: "Set up. Pull request 7ab4563e is one commit on postfiatorg/tasknode main 5cf18c12"
+        run: |
+          test "$(git rev-list --parents -n 1 HEAD)" = "$GITHUB_SHA $PR_HEAD"
+          test "$(git rev-parse "$PR_HEAD^")" = "$UPSTREAM"
+          git fetch --quiet --depth=1 https://github.com/postfiatorg/tasknode "$UPSTREAM"
+          npm ci --no-audit --no-fund
+          for side in main fix; do
+            git worktree add --quiet --detach "$RUNNER_TEMP/$side" "$(test $side = main && echo "$UPSTREAM" || echo "$PR_HEAD")"
+            ln -s "$PWD/node_modules" "$RUNNER_TEMP/$side/node_modules"
+          done
+          # Main gets the four new test files and nothing else.
+          for file in scripts/hive-history-fixture.mjs scripts/hive-history-postgres-smoke.mjs src/features/hive/hive-history-browser.mjs src/features/hive/hive-history-page.jsx; do
+            cp "$RUNNER_TEMP/fix/$file" "$RUNNER_TEMP/main/$file"
+          done
+          git -C "$RUNNER_TEMP/main" status --short
+      - id: run
+        name: Run both new tests on main and on the pull request, each on a fresh Postgres database
+        run: |
+          set +e
+          line() { grep -m1 -- "$2" "$RUNNER_TEMP/$1" | sed 's/^ *//; s/:$//'; }
+          for side in main fix; do
+            cd "$RUNNER_TEMP/$side"
+            for test in database page; do
+              psql "$PG/postgres" -qc "CREATE DATABASE hive_${side}_${test}"
+              export DATABASE_URL="$PG/hive_${side}_${test}" TASKNODE_DATABASE_ENABLED=true TASKNODE_HIVE_GROUP_ENABLED=true TASKNODE_STORE_PATH="$RUNNER_TEMP/$side-$test.json"
+              node scripts/migrate-db.mjs > /dev/null || exit 1
+              node "$(test $test = database && echo scripts/hive-history-postgres-smoke.mjs || echo src/features/hive/hive-history-browser.mjs)" > "$RUNNER_TEMP/$side-$test.txt" 2>&1
+              echo "$side $test $?" >> "$RUNNER_TEMP/exits.txt"
+            done
+            {
+              echo "${side}_boards=$(line $side-page.txt '^  archived:')"
+              echo "${side}_locked=$(line $side-page.txt '^  locked:')"
+              echo "${side}_chat=$(line $side-page.txt 'after pressing')"
+              echo "${side}_live=$(line $side-page.txt 'live message from')"
+              echo "${side}_agent=$(line $side-database.txt 'default 30:')"
+              echo "${side}_reach=$(line $side-database.txt 'can reach at all')"
+              echo "${side}_database=$(line $side-database.txt '^[0-9]* wrong\|^hive history ok')"
+              echo "${side}_page=$(line $side-page.txt '^[0-9]* wrong\|^hive pages ok')"
+            } >> "$GITHUB_OUTPUT"
+          done
+          printf 'main database 1\nmain page 1\nfix database 0\nfix page 0\n' | diff - "$RUNNER_TEMP/exits.txt" || { cat "$RUNNER_TEMP"/*-*.txt; exit 1; }
+          grep -q 'Hive must show members and agents its whole history' "$RUNNER_TEMP/main-database.txt" || exit 1
+          grep -q 'the Hive pages must show the whole history' "$RUNNER_TEMP/main-page.txt" || exit 1
+      - name: "Main, boards page, a made-up board with 6 tasks, 4 operators, 390.5 PFT paid. ${{ steps.run.outputs.main_boards }}; ${{ steps.run.outputs.main_locked }}"
+        run: cat "$RUNNER_TEMP/main-page.txt"
+      - name: "Main, chat page, room of 335: ${{ steps.run.outputs.main_chat }}; ${{ steps.run.outputs.main_live }}"
+        run: "true"
+      - name: "Main, agent catching up, received of waiting, ${{ steps.run.outputs.main_agent }}; ${{ steps.run.outputs.main_reach }}"
+        run: cat "$RUNNER_TEMP/main-database.txt"
+      - name: "Main, both new tests fail: database test ${{ steps.run.outputs.main_database }}, page test ${{ steps.run.outputs.main_page }}"
+        run: "true"
+      - name: "Fix, boards page, a made-up board with 6 tasks, 4 operators, 390.5 PFT paid. ${{ steps.run.outputs.fix_boards }}; ${{ steps.run.outputs.fix_locked }}"
+        run: cat "$RUNNER_TEMP/fix-page.txt"
+      - name: "Fix, chat page, room of 335: ${{ steps.run.outputs.fix_chat }}; ${{ steps.run.outputs.fix_live }}"
+        run: "true"
+      - name: "Fix, agent catching up, received of waiting, ${{ steps.run.outputs.fix_agent }}; ${{ steps.run.outputs.fix_reach }}"
+        run: cat "$RUNNER_TEMP/fix-database.txt"
+      - name: "Fix, both new tests pass: ${{ steps.run.outputs.fix_database }}; ${{ steps.run.outputs.fix_page }}"
+        run: "true"
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: hive-history
+          path: |
+            ${{ runner.temp }}/*-database.txt
+            ${{ runner.temp }}/*-page.txt
+            ${{ runner.temp }}/fix/artifacts/hive-history/*.png
+            ${{ runner.temp }}/main/artifacts/hive-history/*.png
+  secrets:
+    name: The two secret scans of supply-chain, on the history of this pull request only
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version-file: .nvmrc
+      - name: "Keep only the history of 7ab4563e, plus the commit that adds this file"
+        run: |
+          test "$(git rev-parse HEAD^)" = "$PR_HEAD"
+          git for-each-ref --format='%(refname)' refs/remotes refs/tags | xargs -r -n1 git update-ref --no-deref -d
+          test "$(git rev-list --all --count)" = "$(git rev-list HEAD --count)"
+          echo "commits to scan: $(git rev-list --all --count)"
+      # The commands below are the ones in .github/workflows/ci.yml, job supply-chain.
+      - name: Scan full history for secrets
+        run: docker run --rm -v "$PWD:/repo" zricethezav/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f git /repo --config /repo/.gitleaks.toml --redact --no-banner --exit-code 1
+      - name: Scan full history with independent detectors
+        run: |
+          docker run --rm -v "$PWD:/repo:ro" trufflesecurity/trufflehog@sha256:ff4c95e9df7d645daf2140e3ca1039031c63106268d5fbb25feb43ceca1bcc33 git file:///repo --json --no-update --no-verification --results=unverified,unknown,verified --fail-on-scan-errors > trufflehog.jsonl
+          node scripts/secret-scan-review.mjs trufflehog.jsonl
