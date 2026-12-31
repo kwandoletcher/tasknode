@@ -145,6 +145,7 @@ resource membership, or other context beyond a generic identity class.
 | `telegram_bot_webhook` | `/api/integrations/telegram/webhook` | `POST` | `webhook_secret` | provider-shaped JSON ≤ 1048576 bytes | 120 / 60s |
 | `tasks` | `/api/tasks` | `GET` | `optional` | — | — |
 | `task_requests` | `/api/tasks/requests` | `GET` | `optional` | — | — |
+| `task_results` | `/api/tasks/results` | `GET` | `session` | — | 60 / 60s |
 | `task_detail` | `/api/tasks/detail` | `GET` | `optional` | — | — |
 | `task_request_intent` | `/api/tasks/request-intent` | `POST` | `handler` | strict JSON ≤ 8388608 bytes | 20 / 60s |
 | `task_request` | `/api/tasks/request` | `POST` | `handler` | strict JSON ≤ 8388608 bytes | 20 / 60s |
@@ -268,4 +269,4 @@ resource membership, or other context beyond a generic identity class.
 | `usage_admin_credit` | `/api/usage/credit/admin` | `POST` | `admin_bearer` | strict JSON ≤ 4096 bytes | 20 / 600s |
 | `usage_ledger` | `/api/usage/ledger` | `GET` | `session` | — | — |
 
-Total: **242 route policies** and **8 authentication modes**.
+Total: **243 route policies** and **8 authentication modes**.

@@ -22,6 +22,24 @@ The Tasks surface is reached from the left navigation. It shows a compact task q
 | Refused | Rejected, refused, expired, or cancelled tasks. | UI may paginate later; chat context currently caps refused history at 10. |
 | Rewarded | Tasks that reached a terminal reward outcome. | UI may paginate later; chat context currently caps rewarded history at 12. |
 
+### Results in the Rewarded tab
+
+Opening the Rewarded tab also reads `GET /api/tasks/results` for the signed-in account. Each rewarded task then shows its evidence quality and completion and, when it was paid below its offer, the amount against the offer, such as `4.5 of 5 PFT`.
+
+- `What to fix` shows its first 300 characters when a task was paid below its offer, including a task closed without pay, or when its evidence quality is under 85. The task's own page has the full text.
+- A task without recorded scores says `No scores recorded`. That is every task restored from the old site. A recorded 0 is shown as 0.
+- A network task decided by a board says `Decided by the board, not scored`. The review worker stores 100 for both of its scores, and the task's own page still shows them.
+- `(your badge limit)` means that the badge limit set the amount, not the reviewer. If the reviewer cut it further, the note is left out.
+- `Reward pending` rows look the same as before.
+
+The summary covers the last 7 and the last 30 days, counted back from now by the time the reward was recorded. It counts the paid tasks and wallets that the daily airdrop counts, on both networks, so it can include tasks that the list does not show. Unlike the airdrop, it has no limit of 80 tasks, leaves tasks without scores out of the averages, and counts tasks closed without pay apart. Tasks restored from the old site are not in it.
+
+The switch shows all rows, those paid below their offer or not at all, or the lowest evidence quality first. It works on the rows that are loaded.
+
+The page reads the results when the tab opens and again when another task is paid, not on each refresh of the list. If the read fails, the tab shows the plain list and says that scores and totals could not be loaded. If a later read fails, the earlier scores stay, with a line that they may be out of date. Only the account itself gets the results. The task list that teammates, the chat and public pages read does not carry them.
+
+A connected agent gets the same fields and the same summary from `tasknode_rewards`, for up to 50 tasks in one call. For a rewarded task, `pft` and `paidPft` are the amount paid and `offeredPft` is the offer.
+
 The top summary shows outstanding count, PFT in flight, synced task-record count, and — when present — processing and needs-attention request counts. Deadlines render as calendar dates, such as `May 20`, while real event and review timestamps render with time and timezone. This prevents date-only deadlines from showing as misleading `12:00 AM` event times.
 
 `GET /api/tasks` also returns task sync integrity from the cache layer. The healthy sync statuses are `ready`, `empty`, `indexing_lag`, and `reducer_attention`. `indexing_lag` means the cache has a newer task pointer than the projected row has consumed. `reducer_attention` means failed reducer work exists for one or more visible tasks. Degraded reads use `database_error` (the projection cache could not be read at all) or `integrity_unavailable` (rows are visible but the integrity check could not finish); both are covered by the backoff policy below. The UI should treat all of these as indexing/read states, not as final lifecycle states.
@@ -583,6 +601,7 @@ The app should never invent a task card. Durable task cards come from `task_proj
 | Task projection repository | `server/repositories/tasks.js` |
 | Stop-action policy | `server/task-lifecycle-policy.js` |
 | Reward outcome derivation | `server/task-reward-outcome.js` |
+| Results of the Rewarded tab | `server/repositories/rewarded-results.js`, `src/features/tasks/RewardedResults.jsx` |
 | Forensics event meanings | `server/task-event-meaning.js` |
 | Encrypted payload hydration | `server/task-payloads.js` |
 | PFTL pointer construction | `server/pftl-pointer.js` |
@@ -599,6 +618,7 @@ Endpoints:
 | --- | --- |
 | `GET /api/tasks` | Returns the current task projection buckets for the linked wallet. |
 | `GET /api/tasks/requests` | Returns durable request rows for the linked account and wallet; the frontend only renders active in-flight rows. |
+| `GET /api/tasks/results` | Returns the signed-in account's offer, pay, scores and `What to fix` for its newest 200 rewarded tasks, with totals for 7 and 30 days. |
 | `GET /api/tasks/detail?taskId=...` | Returns task detail, actions, reward outcome, submission summaries, wallets, and forensics. |
 | `POST /api/tasks/action` | Configures, prepares, or submits signed lifecycle updates such as refuse/cancel. |
 | `POST /api/tasks/submission` | Configures, prepares, or submits signed initial evidence and verification evidence. |

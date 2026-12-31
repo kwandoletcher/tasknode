@@ -11,6 +11,7 @@ import { spamRequestLimit } from "./airdrop-spam.js";
 import { taskRequestAllowance, taskRequestPaymentGate } from "./task-request-charges.js";
 import { taskSubmissionAction } from "./task-submission.js";
 import { taskWalletsForAccount } from "./l1/task-wallets.js";
+import { rewardedResults } from "./repositories/rewarded-results.js";
 
 function safeText(value = "", max = 4000) {
   return String(value || "").trim().slice(0, max);
@@ -139,6 +140,14 @@ export async function handleTaskReadRoute({ getLinkedWallet, json, readJson, req
       walletAddress: wallets.active,
     });
     json(res, 200, { ...requests, ...(wallets.notice ? { notice: wallets.notice } : {}) });
+    return true;
+  }
+
+  if (url.pathname === "/api/tasks/results") {
+    if (!session?.accountId) fail(401, "Sign in first");
+    const wallets = await getTaskWallets({ accountId: session.accountId, getLinkedWallet });
+    res.setHeader("Cache-Control", "private, no-store");
+    json(res, 200, { ok: true, ...await rewardedResults({ accountId: session.accountId, walletAddress: wallets.active }) });
     return true;
   }
 

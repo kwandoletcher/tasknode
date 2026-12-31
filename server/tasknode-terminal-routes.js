@@ -21,6 +21,7 @@ import {
 import { contextBodyText, contextLineCount } from "../shared/context-line-map.js";
 import { normalizeTaskSteps } from "../shared/task-steps.js";
 import { getOwnedTaskRequest, listTaskRequests } from "./repositories/task-requests.js";
+import { withRewardedResults } from "./repositories/rewarded-results.js";
 import {
   conversationIdForSession,
 } from "./runtime-store.js";
@@ -837,16 +838,14 @@ async function handleTerminalTaskNodeRoute({ json, readJson, req, res, url, orig
     const limit = Math.min(Math.max(Number(url.searchParams.get("limit") || 10), 1), 50);
     const wallet = await activeWalletForTerminalSession(session, deps);
     const listRewardsFn = deps.listTaskProjectionRewardsFn || listTaskProjectionRewards;
-    const projection = await listRewardsFn({
-      accountId: session.accountId,
-      walletAddress: wallet.address || "",
-      limit,
-    });
+    const read = { accountId: session.accountId, walletAddress: wallet.address || "", limit };
+    const projection = await listRewardsFn(read);
+    const rewards = projection.rewards.map((reward) => decorateTerminalReward(reward, { active: wallet, env: deps.env }));
     json(res, 200, {
       ok: true,
       networkMode: wallet.networkMode,
       chainId: wallet.chainId,
-      rewards: projection.rewards.map((reward) => decorateTerminalReward(reward, { active: wallet, env: deps.env })),
+      ...await (deps.withRewardedResultsFn || withRewardedResults)(rewards, read),
       sync: projection.sync,
     });
     return true;

@@ -46,7 +46,7 @@ the account and that address. [Daily Airdrop](profile-and-nfts.md) has its own i
 ### From intent to review
 
 `server/task-routes.js` handles `/api/tasks/request`, `/api/tasks/requests`,
-`/api/tasks/detail`, `/api/tasks/action` and `/api/tasks/submission`. Intent
+`/api/tasks/detail`, `/api/tasks/results`, `/api/tasks/action` and `/api/tasks/submission`. Intent
 assessment at `/api/tasks/request-intent` precedes a request. It does not
 allocate payment.
 
