@@ -391,7 +391,7 @@ function ArchivedBoardRow({ project = {} }) {
       <span className="hive-archived-board-metrics">
         <small>{taskCount} {taskCount === 1 ? "task" : "tasks"}</small>
         <small>{contributorCount} {contributorCount === 1 ? "operator" : "operators"}</small>
-        <small>{formatPft(project.pft)} PFT</small>
+        <small>{formatPft(project.pft)} PFT paid</small>
       </span>
       {project.archivedReason && <em>{project.archivedReason}</em>}
     </article>

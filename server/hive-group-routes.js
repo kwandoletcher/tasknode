@@ -6,6 +6,7 @@ import {
   listHiveGroupChannels,
   hiveGroupMembers,
   listHiveGroupMessages,
+  pageHiveGroupMessages,
   publicHiveGroupChannel,
   publicHiveGroupMessage,
   recordHiveGroupEvent,
@@ -15,6 +16,8 @@ import {
 import { HIVE_GROUP_ID, normalizeHiveChannelId, validateHiveGroupEvent } from "../shared/hive-group.js";
 import { deliverHiveGroupMessage } from "./hive-group-worker.js";
 import { containsGovernanceMention, maybeStartGovernanceRunFromHiveMention } from "./hive-governance-mention-trigger.js";
+
+const messagesPerPage = 120;
 
 export async function handleHiveGroupRoute({ req, res, url, session, json, readJson }) {
   if (!url.pathname.startsWith("/api/hive/group")) return false;
@@ -37,10 +40,23 @@ export async function handleHiveGroupRoute({ req, res, url, session, json, readJ
       json(res, 200, { ok: true, channelId: requestedChannelId, ready: Boolean(channel?.published_at && channel.relays.length && channel.publishRelays.length), messaging, unreadCount });
       return true;
     }
+    if (url.pathname === "/api/hive/group" && req.method === "GET" && url.searchParams.has("before")) {
+      const before = Number(url.searchParams.get("before"));
+      if (!Number.isSafeInteger(before) || before < 1) {
+        json(res, 400, { ok: false, error: "hive_group_cursor_invalid", message: "That page of Hive chat does not exist." });
+        return true;
+      }
+      const [members, page] = await Promise.all([
+        hiveGroupMembers(),
+        pageHiveGroupMessages({ channelId: requestedChannelId, before, limit: messagesPerPage }),
+      ]);
+      json(res, 200, { ok: true, messages: page.rows.map((row) => publicHiveGroupMessage(row, members)), hasOlder: page.hasMore });
+      return true;
+    }
     if (url.pathname === "/api/hive/group" && req.method === "GET") {
       const [members, rows, messaging, unreadCount] = await Promise.all([
         hiveGroupMembers(),
-        listHiveGroupMessages({ channelId: requestedChannelId, accountId }),
+        listHiveGroupMessages({ channelId: requestedChannelId, accountId, limit: messagesPerPage + 1 }),
         accountId ? getNostrMessagingBootstrap({ accountId }) : null,
         hiveGroupUnread(accountId, requestedChannelId),
       ]);
@@ -48,7 +64,8 @@ export async function handleHiveGroupRoute({ req, res, url, session, json, readJ
         ok: true,
         channel: publicHiveGroupChannel(channel),
         members,
-        messages: rows.map((row) => publicHiveGroupMessage(row, members)),
+        messages: rows.slice(-messagesPerPage).map((row) => publicHiveGroupMessage(row, members)),
+        hasOlder: rows.length > messagesPerPage,
         messaging,
         unreadCount,
       });

@@ -108,6 +108,8 @@ paths = [
   "scripts/hive-agent-chat-smoke.mjs",
   "scripts/hive-agent-posters.mjs",
   "scripts/hive-group-smoke.mjs",
+  "scripts/hive-history-fixture.mjs",
+  "scripts/hive-history-postgres-smoke.mjs",
   "scripts/hive-public-identity-smoke.mjs",
   "scripts/hive-relay-boundaries.test.mjs",
   "scripts/hive-relay-check-stored.mjs",

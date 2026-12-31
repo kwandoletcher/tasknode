@@ -188,13 +188,26 @@ export async function markHiveGroupDelivered(id, relay) {
     (await query("SELECT * FROM hive_group_messages WHERE id=$1", [id])).rows[0];
 }
 
+const groupMessageSelect = `SELECT message.*, (SELECT jsonb_build_object('id',e.id,'boardId',e.board_id,'state',e.state,'responseEventId',e.response_event_id)
+    FROM hive_group_escalations e WHERE e.source_event_id=message.id ORDER BY e.created_at DESC LIMIT 1) AS escalation
+    FROM hive_group_messages message`;
+
 export async function listHiveGroupMessages({ channelId = HIVE_GROUP_ID, accountId = "", limit = 120, through = Number.MAX_SAFE_INTEGER } = {}) {
   const id = normalizeHiveChannelId(channelId);
-  const result = await query(`SELECT message.*, (SELECT jsonb_build_object('id',e.id,'boardId',e.board_id,'state',e.state,'responseEventId',e.response_event_id)
-    FROM hive_group_escalations e WHERE e.source_event_id=message.id ORDER BY e.created_at DESC LIMIT 1) AS escalation
-    FROM hive_group_messages message WHERE channel_id=$1 AND (delivery_state='delivered' OR (account_id=$2 AND $2<>''))
+  const result = await query(`${groupMessageSelect} WHERE channel_id=$1 AND (delivery_state='delivered' OR (account_id=$2 AND $2<>''))
     AND (sequence IS NULL OR sequence<=$4) ORDER BY sequence DESC NULLS FIRST,created_at DESC,id DESC LIMIT $3`, [id,accountId,Math.max(1,Math.min(500,Number(limit)||120)),through]);
   return result.rows.reverse();
+}
+
+// One page of delivered messages before or after a sequence, in reading order. The chat page reads back with
+// `before`, a connected agent catches up with `after`. Sequences have gaps, so only compare them.
+export async function pageHiveGroupMessages({ channelId = HIVE_GROUP_ID, before = 0, after = 0, limit = 100 } = {}) {
+  const size = Math.max(1, Math.min(200, Math.trunc(Number(limit)) || 100));
+  const { rows } = await query(`${groupMessageSelect} WHERE channel_id=$1 AND delivery_state='delivered'
+    AND sequence ${before ? "<" : ">"} $2 ORDER BY sequence ${before ? "DESC" : "ASC"} LIMIT $3`,
+  [normalizeHiveChannelId(channelId), before || after, size + 1]);
+  const page = rows.slice(0, size);
+  return { rows: before ? page.reverse() : page, hasMore: rows.length > size };
 }
 
 export async function hiveGroupUnread(accountId, channelId = HIVE_GROUP_ID) {
