@@ -1,0 +1,190 @@
+name: safe-context-page
+on:
+  push:
+    branches: [ci/safe-context-page]
+permissions:
+  contents: read
+env:
+  UPSTREAM: 5cf18c1230e582341be99e7cea52f7434d7e8536
+  PR_HEAD: 2940b29bdeb009a4ee4027c26be8b945b4e0e75f
+  PR615: 4438f34bd5147dba4b63a5b9b40fb09cf2b5befe
+  PG: postgres://tasknodeofficial:tasknodeofficial@127.0.0.1:5432
+  CHROME_BIN: google-chrome
+defaults:
+  run:
+    shell: bash
+jobs:
+  context:
+    name: "Context page: main and pull request head"
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: pgvector/pgvector@sha256:0a07c4114ba6d1d04effcce3385e9f5ce305eb02e56a3d35948a415a52f193ec
+        env:
+          POSTGRES_USER: tasknodeofficial
+          POSTGRES_PASSWORD: tasknodeofficial
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U tasknodeofficial -d postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 3
+          persist-credentials: false
+      - name: Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: "Set up. One parent each: this commit, pull request head 2940b29b, postfiatorg/tasknode main 5cf18c12"
+        run: |
+          test "$(git rev-list --parents -n 1 HEAD)" = "$GITHUB_SHA $PR_HEAD"
+          test "$(git rev-list --parents -n 1 "$PR_HEAD")" = "$PR_HEAD $UPSTREAM"
+          sudo apt-get update -qq && sudo apt-get install -y -qq ripgrep > /dev/null
+          git fetch --quiet --depth=60 https://github.com/postfiatorg/tasknode "$UPSTREAM" "$PR615"
+          npm ci --no-audit --no-fund
+          for side in "main $UPSTREAM" "head $PR_HEAD"; do
+            git worktree add --quiet --detach "$RUNNER_TEMP/${side% *}" "${side#* }"
+            ln -s "$PWD/node_modules" "$RUNNER_TEMP/${side% *}/node_modules"
+          done
+          # Main gets the head's two test files and nothing else.
+          for file in scripts/context-safe-page-browser.mjs scripts/context-safe-saves-postgres-smoke.mjs; do
+            cp "$RUNNER_TEMP/head/$file" "$RUNNER_TEMP/main/$file"
+          done
+          git -C "$RUNNER_TEMP/main" status --short
+          for side in main head; do (cd "$RUNNER_TEMP/$side" && npm run --silent build > "$RUNNER_TEMP/$side-build.txt"); done
+      - id: run
+        name: Run both tests on main and on the head, real Postgres, real browser, two server processes
+        run: |
+          set +e
+          export TASKNODE_DATABASE_ENABLED=true
+          for run in main-saves head-saves main-page head-page; do
+            side=${run%-*}
+            cd "$RUNNER_TEMP/$side"
+            psql "$PG/postgres" -qc "CREATE DATABASE context_${run/-/_}"
+            export DATABASE_URL="$PG/context_${run/-/_}" TASKNODE_STORE_PATH="$RUNNER_TEMP/$run.json"
+            node scripts/migrate-db.mjs > /dev/null || exit 1
+            if [ "${run#*-}" = saves ]; then
+              CONTEXT_WITHOUT_VERSION="$RUNNER_TEMP/$side-without-version.json" node scripts/context-safe-saves-postgres-smoke.mjs > "$RUNNER_TEMP/$run.txt" 2>&1
+            else
+              CONTEXT_OLD_PAGE="$([ "$side" = head ] && echo "$RUNNER_TEMP/main/dist")" node scripts/context-safe-page-browser.mjs > "$RUNNER_TEMP/$run.txt" 2>&1
+            fi
+            echo "$run $?" >> "$RUNNER_TEMP/exits.txt"
+          done
+          cd "$RUNNER_TEMP"
+          # The line of one of the five ways, without its name, for one side
+          way() { cat "$1-page.txt" "$1-saves.txt" | grep -m1 -F "=> $2" | sed 's/^=> [^|]* | //'; }
+          field() { way "$1" "$2" | tr '|' '\n' | grep -m1 -F -- "$3" | sed 's/^ *//; s/ *$//'; }
+          # What both sides have in common first, then each side
+          sides() { node -e 'const [a, b] = process.argv.slice(1).map((line) => line.split(" | ")); let n = 0; while (n < a.length - 1 && a[n] === b[n]) n += 1; if (n) console.log("both: " + a.slice(0, n).join(" | ")); console.log("main: " + a.slice(n).join(" | ") + "\nhead: " + b.slice(n).join(" | "));' "$(way main "$1")" "$(way head "$1")"; }
+          merge() { git -C "$GITHUB_WORKSPACE" merge-tree --write-tree "$1" "$2"; }
+          merged() {
+            if merge "$PR_HEAD" "$PR615" > one.txt 2>&1 && merge "$PR615" "$PR_HEAD" > two.txt 2>&1; then
+              cmp one.txt two.txt > /dev/null && echo "no conflict in either order, and the same files" || echo "no conflict, but the files differ"
+            else echo "CONFLICT: $(cat one.txt two.txt | grep '^CONFLICT' | sort -u | paste -sd ';')"; fi
+          }
+          {
+            echo "Context page: the text stored in Postgres before and after. Made-up accounts, no AI model."
+            echo "main = postfiatorg/tasknode 5cf18c12, head = the pull request. Printed by context-safe-page-browser.mjs (1 to 4, a real browser on two server processes) and context-safe-saves-postgres-smoke.mjs (5)."
+            for name in "1. One tab, two servers" "2. After an agent's save, one server" "3. A second tab, open since before" "4. Another page opened during a save" "5a. Refine, the wrong line" "5b. Refine, lost formatting" "5c. Refine, the end of a section"; do
+              echo
+              echo "$name"
+              sides "$name"
+            done
+            echo
+            echo "On the head only"
+            grep -E '^(1|4)\. ' head-page.txt
+            echo "Two saves at the same moment, 20 pairs each: $(grep -E '^  (page and page|page and agent|two Refine edits|two first saves):' head-saves.txt | sed 's/^  //; s/[{}"]//g; s/stored:\([0-9]*\),refused:\([0-9]*\),in the database:\([0-9]*\)/\1 stored, \2 refused, \3 in the database/' | paste -sd ';' | sed 's/;/; /g')"
+            grep -E '^=> (The same edit|A cell)' head-saves.txt | sed 's/^=> //; s/ | [^|]* | stored/ | stored/'
+            grep -E '^   (more is typed and|version [0-9]|a refusal shows|the answer to|the read on|signed out while|it saves)' head-page.txt | sed 's/^   //'
+            echo "Saves without a version, main against head: $(cmp main-without-version.json head-without-version.json > /dev/null 2>&1 && echo "the same bytes" || echo DIFFERENT)"
+            echo "Merge with pull request 615 (4438f34b), as text: $(merged)"
+          } > evidence.txt
+          {
+            after() { field "$1" "$2" 'stored: version' | sed 's/.*stored: //'; }
+            echo "one=main: $(field main 1. 'the reload shows'), stored $(after main 1.), $(field main 1. 'NOTE in the'). Head: $(field head 1. 'the reload shows'), stored $(after head 1.), $(field head 1. 'NOTE in the')"
+            echo "two=main: $(field main 2. 'the page shows'), stored $(after main 2.), $(field main 2. 'NOTE in the'). Head: $(field head 2. 'the page shows'), stored $(after head 2.), $(field head 2. 'NOTE in the')"
+            echo "three=main: $(field main 3. 'typed in'), $(field main 3. 'NOTE in the'). Head: $(field head 3. 'typed in' | sed 's/.*one: //'), $(field head 3. 'NOTE in the'), $(field head 3. 'both texts')"
+            echo "four=main $(field main 4. 'stored'). Head $(field head 4. 'stored')"
+            echo "five=Line 6 named, main $(field main 5a 'after:'). Head $(field head 5a 'after:'). One line edited, main $(field main 5b 'after:' | sed 's/ "Goals.*//'), head $(field head 5b 'after:' | sed 's/ "<h1.*//'). Added to Goals, main $(field main 5c 'after:'), head $(field head 5c 'after:')"
+            echo "tests=main $(grep -hoE '^[0-9]+ wrong' main-page.txt main-saves.txt | paste -sd ',' | sed 's/,/ and /'), head $(grep -hoE '^context safe (page|saves) ok' head-page.txt head-saves.txt | paste -sd ',' | sed 's/,/ and /')"
+            echo "merge=$(sed -n 's/^Merge with pull request //p' evidence.txt)"
+          } >> "$GITHUB_OUTPUT"
+      - name: "1. One tab, two servers, a note, a reload, one character. ${{ steps.run.outputs.one }}"
+        run: cat "$RUNNER_TEMP/evidence.txt"
+      - name: "2. An agent's note, the page opened, one character. ${{ steps.run.outputs.two }}"
+        run: cat "$RUNNER_TEMP/main-page.txt"
+      - name: "3. An old second tab. ${{ steps.run.outputs.three }}"
+        run: cat "$RUNNER_TEMP/head-page.txt"
+      - name: "4. Tasks opened during a save. ${{ steps.run.outputs.four }}"
+        run: cat "$RUNNER_TEMP/main-saves.txt"
+      - name: "5. Refine. ${{ steps.run.outputs.five }}"
+        run: cat "$RUNNER_TEMP/head-saves.txt"
+      - id: suites
+        name: The team's unit and database test suites on the head
+        env:
+          TASKNODE_TEST_ADMIN_URL: postgres://tasknodeofficial:tasknodeofficial@127.0.0.1:5432/postgres
+        run: |
+          set +e
+          cd "$RUNNER_TEMP/head"
+          for suite in unit smoke db; do
+            npm run --silent "test:$suite" > "$RUNNER_TEMP/suite-$suite.txt" 2>&1
+            echo "$suite $?" >> "$RUNNER_TEMP/suites.txt"
+            grep -E '^(FAIL|not ok|✖)' "$RUNNER_TEMP/suite-$suite.txt"
+          done
+          echo "said=unit tests exit $(sed -n 's/^unit //p' "$RUNNER_TEMP/suites.txt"), unit smokes $(grep -c '^ok ' "$RUNNER_TEMP/suite-smoke.txt") ok, database $(grep -c '^ok ' "$RUNNER_TEMP/suite-db.txt") ok, $(cat "$RUNNER_TEMP/suite-smoke.txt" "$RUNNER_TEMP/suite-db.txt" | grep -c '^FAIL ') failed" >> "$GITHUB_OUTPUT"
+          cat "$RUNNER_TEMP/suites.txt"
+      - name: "Upload the outputs and pictures"
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: safe-context-page
+          path: |
+            ${{ runner.temp }}/*-page.txt
+            ${{ runner.temp }}/*-saves.txt
+            ${{ runner.temp }}/*-without-version.json
+            ${{ runner.temp }}/evidence.txt
+            ${{ runner.temp }}/suite-*.txt
+            ${{ runner.temp }}/head/artifacts/context-safe-page/*.png
+      - name: "Gate. New tests: ${{ steps.run.outputs.tests }}. Suites: ${{ steps.suites.outputs.said }}. Merge with ${{ steps.run.outputs.merge }}"
+        run: |
+          cd "$RUNNER_TEMP"
+          paste -sd ' ' exits.txt suites.txt
+          printf 'main-saves 1\nhead-saves 0\nmain-page 1\nhead-page 0\n' | diff - exits.txt
+          printf 'unit 0\nsmoke 0\ndb 0\n' | diff - suites.txt
+          # The red tests end at their own last check, not at an error on the way.
+          grep -q 'a save written from an older text must not replace a newer one' main-saves.txt
+          grep -q 'the Context page must never replace newer text with older text' main-page.txt
+          cmp main-without-version.json head-without-version.json
+          # What is stored on main and on the head after each of the five ways
+          while IFS='~' read -r side name expected; do
+            line="$(cat "$side-page.txt" "$side-saves.txt" | grep -m1 -F "=> $name")"
+            grep -qF -- "$expected" <<< "$line" || { echo "missing on $side in $name: $expected"; exit 1; }
+            echo "ok $side $name $expected"
+          done <<'END'
+          main~1.~stored: version 3 <h2>Goals</h2><p>Base text!</p> | NOTE in the database: NO
+          head~1.~stored: version 3 <h2>Goals</h2><p>Base text NOTE: call the auditor!</p> | NOTE in the database: yes
+          main~2.~stored: version 3 <h2>Goals</h2><p>Base text!</p> | AGENT NOTE in the database: NO
+          head~2.~stored: version 3 <h2>Goals</h2><p>Base text</p><p>AGENT NOTE!</p> | AGENT NOTE in the database: yes
+          main~3.~200 Context saved., version sent none, version stored 3 | stored: version 3 <h2>Goals</h2><p>Base text!</p> | PHONE NOTE in the database: NO
+          head~3.~409 context_revision_conflict, version sent 1, version stored 2 | stored: version 2 <h2>Goals</h2><p>Base text PHONE NOTE</p> | PHONE NOTE in the database: yes | both texts shown: yes
+          main~4.~stored: version 2 <h2>Goals</h2><p>Base text FIRST PART</p> | SECOND PART in the database: NO
+          head~4.~stored: version 3 <h2>Goals</h2><p>Base text FIRST PART SECOND PART</p> | SECOND PART in the database: yes
+          main~5a.~after: 1 Project A / 2 Status: closed / 3 Owner: me / 4 Project B / 5 Owner: me / 6 Status: open
+          head~5a.~after: 1 Project A / 2 Status: open / 3 Owner: me / 4 Project B / 5 Owner: me / 6 Status: closed
+          main~5b.~after: 0 headings, 0 bold, 0 table
+          head~5b.~after: 3 headings, 1 bold, 1 table "<h1>Goals</h1><p>Ship a <strong>lending</strong> tool.</p><h2>Limits</h2><p>Weekends only</p><h2>Contacts</h2><table>
+          main~5c.~after: 1 Goals / 2 First goal / 3 Contacts / 4 Ann / 5  / 6 Second goal
+          head~5c.~after: 1 Goals / 2 First goal / 3 Second goal / 4 Contacts / 5 Ann
+          END
+          grep -q '^Merge with pull request 615 (4438f34b), as text: no conflict in either order, and the same files$' evidence.txt
+          # The expected output is kept beside this workflow. The run must print the same bytes.
+          cmp "$GITHUB_WORKSPACE/context-safe-page-output.txt" evidence.txt
+          echo "ok context-safe-page-output.txt beside this workflow, the same bytes as this run: $(sha256sum < evidence.txt | cut -c1-16)"

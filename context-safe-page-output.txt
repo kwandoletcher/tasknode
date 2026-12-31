@@ -1,0 +1,53 @@
+Context page: the text stored in Postgres before and after. Made-up accounts, no AI model.
+main = postfiatorg/tasknode 5cf18c12, head = the pull request. Printed by context-safe-page-browser.mjs (1 to 4, a real browser on two server processes) and context-safe-saves-postgres-smoke.mjs (5).
+
+1. One tab, two servers
+both: saved: version 2 <h2>Goals</h2><p>Base text NOTE: call the auditor</p>
+main: the reload shows: Goals / Base text | "!" typed, the page says "Saved just now", stored: version 3 <h2>Goals</h2><p>Base text!</p> | NOTE in the database: NO
+head: the reload shows: Goals / Base text NOTE: call the auditor | "!" typed, the page says "Saved just now", stored: version 3 <h2>Goals</h2><p>Base text NOTE: call the auditor!</p> | NOTE in the database: yes
+
+2. After an agent's save, one server
+both: the agent read version 1 and saved (200): version 2 <h2>Goals</h2><p>Base text</p><p>AGENT NOTE</p> | the page is opened 35 s later, the server's own copy is version 1
+main: the page shows: Goals / Base text | "!" typed, stored: version 3 <h2>Goals</h2><p>Base text!</p> | AGENT NOTE in the database: NO
+head: the page shows: Goals / Base text / AGENT NOTE | "!" typed, stored: version 3 <h2>Goals</h2><p>Base text</p><p>AGENT NOTE!</p> | AGENT NOTE in the database: yes
+
+3. A second tab, open since before
+both: saved in the first: version 2 <h2>Goals</h2><p>Base text PHONE NOTE</p>
+main: "!" typed in the old one: 200 Context saved., version sent none, version stored 3 | stored: version 3 <h2>Goals</h2><p>Base text!</p> | PHONE NOTE in the database: NO | both texts shown: no
+head: "!" typed in the old one: 409 context_revision_conflict, version sent 1, version stored 2 | stored: version 2 <h2>Goals</h2><p>Base text PHONE NOTE</p> | PHONE NOTE in the database: yes | both texts shown: yes
+
+4. Another page opened during a save
+both: typed: FIRST PART, during its save SECOND PART, then Tasks opened
+main: stored: version 2 <h2>Goals</h2><p>Base text FIRST PART</p> | SECOND PART in the database: NO
+head: stored: version 3 <h2>Goals</h2><p>Base text FIRST PART SECOND PART</p> | SECOND PART in the database: yes
+
+5a. Refine, the wrong line
+both: the edit names line 6: "Status: open" to "Status: closed" | before: 1 Project A / 2 Status: open / 3 Owner: me / 4 Project B / 5 Owner: me / 6 Status: open
+main: after: 1 Project A / 2 Status: closed / 3 Owner: me / 4 Project B / 5 Owner: me / 6 Status: open
+head: after: 1 Project A / 2 Status: open / 3 Owner: me / 4 Project B / 5 Owner: me / 6 Status: closed
+
+5b. Refine, lost formatting
+both: one line changes, "Evenings only" to "Weekends only" | before: 3 headings, 1 bold, 1 table <h1>Goals</h1><p>Ship a <strong>lending</strong> tool.</p><h2>Limits</h2><p>Evenings only</p><h2>Contacts</h2><table><tbody><tr><td>Ann</td><td>Audit</td></tr></tbody></table>
+main: after: 0 headings, 0 bold, 0 table "Goals\nShip a lending tool.\nLimits\nWeekends only\nContacts\nAnnAudit"
+head: after: 3 headings, 1 bold, 1 table "<h1>Goals</h1><p>Ship a <strong>lending</strong> tool.</p><h2>Limits</h2><p>Weekends only</p><h2>Contacts</h2><table><tbody><tr><td>Ann</td><td>Audit</td></tr></tbody></table>"
+
+5c. Refine, the end of a section
+both: "Second goal" is added to Goals | before: 1 Goals / 2 First goal / 3 Contacts / 4 Ann
+main: after: 1 Goals / 2 First goal / 3 Contacts / 4 Ann / 5  / 6 Second goal
+head: after: 1 Goals / 2 First goal / 3 Second goal / 4 Contacts / 5 Ann
+
+On the head only
+1. The order of the servers is chosen: a visit through B, the edit through A, the reload through B at least 40 s later.
+4. The answer to the save is held for 1500 ms.
+Two saves at the same moment, 20 pairs each: page and page: 20 stored, 20 refused, 20 in the database; page and agent: 20 stored, 20 refused, 20 in the database; two Refine edits: 20 stored, 20 refused, 20 in the database; two first saves: 20 stored, 20 refused, 20 in the database
+The same edit without a line number | context_edit_ambiguous | stored text unchanged: true, proposal: pending
+A cell of a stored table | context_edit_table | stored text unchanged: true, proposal: pending
+more is typed and Publish is pressed while the choice is open. Saves sent in 3 s: 0. The editor still shows: Goals / Base text! more
+version 3 arrives while words are typed into version 2. The save names version 2: 409 context_revision_conflict. AGENT NOTE in the database: yes
+a refusal shows the database's text (Goals / Newest), while the other server still holds version 3
+the answer to a save is held for 11000 ms, longer than the page waits, and more is typed. Stored: version 7 <h2>Goals</h2><p>Base text SLOW AND MORE</p>. Both texts shown: no
+the read on opening fails and the page shows its old copy. One character is typed. AGENT NOTE in the database: yes
+signed out while a save is running (its answer held for 1000 ms, the sign-out's for 3000 ms) and more is typed: saves sent 1. The app opens the other account in the same tab and shows: Text of the other account
+it saves without a version: 200 Context saved. After an agent's note, one more character is typed. AGENT NOTE in the database: NO. This page is not protected until it is reloaded
+Saves without a version, main against head: the same bytes
+Merge with pull request 615 (4438f34b), as text: no conflict in either order, and the same files
