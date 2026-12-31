@@ -38,7 +38,7 @@ The switch shows all rows, those paid below their offer or not at all, or the lo
 
 The page reads the results when the tab opens and again when another task is paid, not on each refresh of the list. If the read fails, the tab shows the plain list and says that scores and totals could not be loaded. If a later read fails, the earlier scores stay, with a line that they may be out of date. Only the account itself gets the results. The task list that teammates, the chat and public pages read does not carry them.
 
-A connected agent gets the same fields and the same summary from `tasknode_rewards`, for up to 50 tasks in one call. For a rewarded task, `pft` and `paidPft` are the amount paid and `offeredPft` is the offer.
+A connected agent gets the same fields and the same summary from `tasknode_rewards`, for up to 50 paid tasks in one call. The limit counts paid tasks, and the answer ends when it is reached. Tasks closed without pay and pending rewards on the way there use up no place. They are listed too, at most as many again. A pending one has no result yet. Like the list, the answer looks at the 200 most recently updated tasks, so it can hold fewer paid tasks than asked for. For a rewarded task, `pft` and `paidPft` are the amount paid and `offeredPft` is the offer.
 
 The top summary shows outstanding count, PFT in flight, synced task-record count, and — when present — processing and needs-attention request counts. Deadlines render as calendar dates, such as `May 20`, while real event and review timestamps render with time and timezone. This prevents date-only deadlines from showing as misleading `12:00 AM` event times.
 

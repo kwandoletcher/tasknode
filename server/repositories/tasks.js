@@ -120,14 +120,23 @@ export async function listTaskProjectionRewards({
   walletAddress = "",
   limit = 10,
 } = {}) {
-  const normalizedLimit = Math.min(Math.max(Number(limit || 10), 1), 50);
+  const normalizedLimit = Math.min(Math.max(Math.floor(Number(limit || 10)), 1), 50);
   try {
     const { rows, sync } = await listTaskProjectionRows({ accountId, walletAddress, limit: 200 });
+    // The limit counts paid tasks, and the list ends when it is reached. Tasks closed without pay and pending rewards on
+    // the way there use up no place. They are listed too, at most as many again.
+    let paid = 0;
+    let beside = 0;
     return {
       rewards: rows
         .map((row) => publicTask(row))
         .filter((task) => taskStatusTab(task.statusKey) === "rewarded")
-        .slice(0, normalizedLimit),
+        .filter((task) => {
+          if (paid === normalizedLimit) return false;
+          if (task.statusKey !== "rewarded" || task.pft <= 0) return (beside += 1) <= normalizedLimit;
+          paid += 1;
+          return true;
+        }),
       sync,
     };
   } catch (error) {

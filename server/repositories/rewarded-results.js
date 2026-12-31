@@ -118,9 +118,10 @@ export async function rewardedResults({ accountId = "", walletAddress = "", limi
 }
 
 // The same for an agent, beside the reward list it already gets. If the results cannot be read, that list still arrives.
-export async function withRewardedResults(rewards, read) {
+// It holds rows of the newest 200 tasks, and the newest 200 results cover every rewarded one of them, whatever its limit.
+export async function withRewardedResults(rewards, { accountId, walletAddress }) {
   try {
-    const { results, summary } = await rewardedResults(read);
+    const { results, summary } = await rewardedResults({ accountId, walletAddress });
     const byTask = new Map(results.map((result) => [result.taskId, result]));
     return { rewards: rewards.map((reward) => ({ ...reward, result: byTask.get(reward.taskId) })), summary };
   } catch (error) {

@@ -53,6 +53,11 @@ export async function rewardedTask({ accountId, wallet }, taskId, { title = task
   }
 }
 
+// The review is done and the payment is not on record yet. The row already holds the amount.
+const pendingTask = ({ accountId, wallet }, taskId, hoursAgo) => query(
+  `INSERT INTO task_projections(task_id, account_id, subject_wallet, status, title, task_kind, reward_offer_pft, reward_actual_pft, last_event_at, updated_at, event_count)
+   VALUES($1,$2,$3,'reward_decided','Reward pending','personal',2,2,$4,$4,1)`, [taskId, accountId, wallet, at(hoursAgo)]);
+
 const LONG_ADVICE = `The reviewer could not open the test run. Put the public link of the run beside the claim, and name the step that shows the result. ${"Then say which file each number comes from. ".repeat(8)}`;
 
 // The rows that differ from the ordinary, by title, on the wallet in use. All but the last were paid in the last 7 days.
@@ -78,7 +83,7 @@ export const id = (title) => `task_results_${title.toLowerCase().replaceAll(" ",
 // 230 paid tasks: 220 on the wallet in use and 10 on the linked L1 wallet. 90 of the 230 were paid in the last 7 days
 // and 150 in the last 30.
 export async function seed() {
-  const owner = await member("owner", "rMadeUpOwner"), other = await member("other", "rMadeUpOther"), teammate = await member("teammate", "rMadeUpTeammate");
+  const owner = await member("owner", "rMadeUpOwner"), other = await member("other", "rMadeUpOther"), teammate = await member("teammate", "rMadeUpTeammate"), waiting = await member("waiting", "rMadeUpWaiting"), few = await member("few", "rMadeUpFew"), refused = await member("refused", "rMadeUpRefused");
   const l1 = { ...owner, wallet: `pf${"a".repeat(64)}` }, gone = { ...owner, wallet: "rMadeUpUnlinked" };
   await query("INSERT INTO account_l1_wallets(account_id, chain_id, l1_address, everyday_pubkey_hex) VALUES($1,$2,$3,'00')", [owner.accountId, CHAIN_ID, l1.wallet]);
 
@@ -86,7 +91,7 @@ export async function seed() {
   for (const [title, task] of Object.entries(CASES)) await rewardedTask(owner, id(title), { title, hoursAgo: hour++, ...task });
   // The older event was saved later. The airdrop goes by the time of the reward, not by the time it was saved.
   await rewardedTask(owner, id("Two reward events"), { offer: 3, review: reviewed(20, 10), hoursAgo: 60, eventSavedAt: 0.5, row: false });
-  await query("INSERT INTO task_projections(task_id, account_id, subject_wallet, status, title, task_kind, reward_offer_pft, reward_actual_pft, last_event_at, updated_at, event_count) VALUES($1,$2,$3,'reward_decided','Reward pending','personal',2,2,$4,$4,1)", [id("Reward pending"), owner.accountId, owner.wallet, at(1)]);
+  await pendingTask(owner, id("Reward pending"), 1);
   await query("INSERT INTO legacy_pftasks_tasks(source_task_id, legacy_user_id, wallet_address, title, source_status, task_category, reward_amount_estimate, reward_amount_actual, reward_paid_at, source_created_at) VALUES('made_up_1','made-up',$1,'From the old site','rewarded','personal',6,5,$2,$2)", [owner.wallet, at(200 * DAY)]);
 
   // The airdrop does not count a payment that is not on record yet, so the totals do not either.
@@ -103,11 +108,21 @@ export async function seed() {
   await ordinary(l1, "l1month", 4, 8 * DAY, 48);
   await ordinary(l1, "l1older", 2, 40 * DAY, 48);
   await rewardedTask(gone, "task_results_unlinked", { title: "Paid on a wallet that is not linked", hoursAgo: 5, review: reviewed(99, 99) });
+  // 59 paid tasks, one newer that was closed without pay, and four pending rewards: three newer than all of them, one in between.
+  for (const [n, hoursAgo] of [1, 1.2, 1.4, 10].entries()) await pendingTask(waiting, `task_results_waiting_pending_${n}`, hoursAgo);
+  await rewardedTask(waiting, "task_results_waiting_unpaid", { offer: 3, pay: 0, hoursAgo: 2.5, review: reviewed(30, 20, { decision: "reject" }) });
+  await ordinary(waiting, "waiting", 59, 5.5, 2);
+  // Fewer paid tasks than the limit, and two pending rewards.
+  for (const [n, hoursAgo] of [1, 4].entries()) await pendingTask(few, `task_results_few_pending_${n}`, hoursAgo);
+  await ordinary(few, "few", 5, 2.5, 1);
+  // 12 tasks closed without pay, all newer than 5 paid ones.
+  for (let n = 0; n < 12; n += 1) await rewardedTask(refused, `task_results_refused_${n}`, { offer: 3, pay: 0, hoursAgo: 1 + n / 4, review: reviewed(30, 20, { decision: "reject" }) });
+  await ordinary(refused, "refused_paid", 5, 5.5, 1);
   await rewardedTask(other, "task_results_other", { title: "Another member's task", hoursAgo: 3, offer: 7, review: reviewed(77, 66) });
   await query(
     `INSERT INTO task_history_grants(grant_id, subject_account_id, viewer_account_id, subject_wallet_address, canonical_payload, wallet_signature, signer_public_key, signature_hash)
      VALUES($1,$2,$3,$4,'{}','made-up','made-up','made-up')`, [randomUUID(), owner.accountId, teammate.accountId, owner.wallet]);
-  return { owner, other, teammate, l1 };
+  return { owner, other, teammate, waiting, few, refused, l1 };
 }
 
 export const json = (res, status, body) => { res.writeHead(status, { "content-type": "application/json" }); res.end(JSON.stringify(body)); };

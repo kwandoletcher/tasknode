@@ -40,7 +40,7 @@ const WANTED = {
 };
 
 try {
-  const { owner, other, teammate, l1 } = await seed();
+  const { owner, other, teammate, waiting, few, refused, l1 } = await seed();
   const page = await website(owner, "/api/tasks/results"), onL1 = await website(l1, "/api/tasks/results");
   const results = new Map([...(page.body?.results || []), ...(onL1.body?.results || [])].map((result) => [result.taskId, result]));
 
@@ -93,10 +93,29 @@ try {
   console.log(`  the airdrop's own tasks, with these differences explained: ${JSON.stringify(airdrop)}`);
   check("With these explained, the airdrop's tasks give the page's totals", { ...last7Days, ...airdrop }, last7Days);
 
-  const few = await agent(owner, "tasknode_rewards", { limit: 2 }), many = await agent(owner, "tasknode_rewards", { limit: 50 });
-  console.log(`Agent, tasknode_rewards with limit 2 (times shown as TIME):\n  ${few.text.replaceAll(/\d{4}-\d\d-\d\dT[\d:.]+Z/g, "TIME")}`);
-  console.log(`Agent, limit 50: ${many.body.rewards.length} tasks in one call, ${Math.ceil(many.text.length / 1000)} thousand characters`);
-  check("50 tasks in one call", many.body.rewards.length, 50);
+  const short = await agent(owner, "tasknode_rewards", { limit: 2 }), many = await agent(owner, "tasknode_rewards", { limit: 50 });
+  console.log(`Agent, tasknode_rewards with limit 2 (times shown as TIME):\n  ${short.text.replaceAll(/\d{4}-\d\d-\d\dT[\d:.]+Z/g, "TIME")}`);
+  // The limit counts paid tasks, and each has a result. Unpaid and pending ones on the way are listed too and do not count.
+  const hasResult = (task) => [task.offeredPft, task.paidPft].every(Number.isFinite);
+  const counted = ({ body: { rewards } }) => {
+    const paid = rewards.filter((task) => task.status === "rewarded" && task.pft > 0), closed = rewards.filter((task) => task.status === "rewarded" && task.pft === 0);
+    return [paid.length, paid.filter(hasResult).length, closed.filter(hasResult).length, rewards.filter((task) => task.status === "reward_decided" && !hasResult(task)).length, rewards.length];
+  };
+  for (const [name, answer, wanted] of [
+    ["Agent, limit 50", many, [50, 50, 2, 1, 53]],
+    ["Agent, limit 2", short, [2, 2, 1, 1, 4]],
+    ["Member with 59 paid, 1 unpaid and 4 pending, limit 50", await agent(waiting, "tasknode_rewards", { limit: 50 }), [50, 50, 1, 4, 55]],
+    ["Member with 5 paid and 2 pending, limit 50", await agent(few, "tasknode_rewards", { limit: 50 }), [5, 5, 0, 2, 7]],
+    ["The same member, limit 2.5", await agent(few, "tasknode_rewards", { limit: 2.5 }), [2, 2, 0, 1, 3]],
+    ["Member with 12 unpaid before 5 paid, limit 4", await agent(refused, "tasknode_rewards", { limit: 4 }), [4, 4, 4, 0, 8]],
+  ]) {
+    const [paid, whole, closed, pending, rows] = counted(answer);
+    console.log(`${name}: ${paid} paid tasks, ${whole} with a result; also ${closed} unpaid, ${pending} pending; ${rows} rows`);
+    check(`${name}: paid, with a result, unpaid, pending, rows`, [paid, whole, closed, pending, rows], wanted);
+  }
+  const newest = (page.body?.results || []).filter((result) => result.paidPft > 0).slice(0, 50).map((result) => result.taskId);
+  check("The 50 are the newest 50 paid tasks of the page", many.body.rewards.filter((task) => task.paidPft > 0).map((task) => task.taskId), newest);
+  check("The answer ends when the limit is reached", [many, short].map(({ body }) => body.rewards.at(-1).paidPft > 0), [true, true]);
   check("The agent's totals are the page's", many.body.summary, page.body?.summary);
   for (const task of many.body.rewards) {
     const row = results.get(task.taskId);
@@ -160,7 +179,7 @@ try {
   const { warn } = console, logged = [];
   console.warn = (event) => logged.push(event);
   const without = await agent(owner, "tasknode_rewards", { limit: 50 }).finally(() => { console.warn = warn; return query("ALTER TABLE task_events_away RENAME TO task_events"); });
-  check("If the results cannot be read, the agent still gets its list and is told", [without.body.rewards.length, without.body.summary ?? null, without.body.notice, logged], [50, null, "Scores and totals could not be loaded. Try again.", ["rewarded_results_read_failed"]]);
+  check("If the results cannot be read, the agent still gets its list and is told", [without.body.rewards.length, without.body.summary ?? null, without.body.notice, logged], [53, null, "Scores and totals could not be loaded. Try again.", ["rewarded_results_read_failed"]]);
 
   console.log(failures.length ? `${failures.length} wrong:\n- ${failures.join("\n- ").slice(0, 6000)}` : "rewarded results ok: rows, totals and the agent agree, and nobody else gets them");
   assert.equal(failures.length, 0, "the member must see what each paid task was offered, paid and scored");

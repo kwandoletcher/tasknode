@@ -202,8 +202,8 @@ export const mcpTools = [
   { name: "tasknode_balance", description: "PFT balance of the linked wallet.", route: () => ["GET", "balance"] },
   {
     name: "tasknode_rewards",
-    description: "Newest rewarded tasks with the offer, the amount paid, the review scores and, when a task was paid below its offer or scored under 85 for evidence, the first 300 characters of whatToFix (tasknode_get_task has all of it). summary counts the paid tasks of the last 7 and 30 days on all wallets of the account. A score is null when none was recorded or a board decided the task.",
-    properties: { limit: { type: "integer", minimum: 1, maximum: 50, description: "Default 10." } },
+    description: "Newest paid tasks with the offer, the amount paid, the review scores and, when a task was paid below its offer or scored under 85 for evidence, the first 300 characters of whatToFix (tasknode_get_task has all of it). summary counts the paid tasks of the last 7 and 30 days on all wallets of the account. A score is null when none was recorded or a board decided the task. Tasks closed without pay (paidPft 0) and rewards still pending (status reward_decided, no result yet) do not count toward the limit. They are listed too, at most as many again.",
+    properties: { limit: { type: "integer", minimum: 1, maximum: 50, description: "How many paid tasks. Default 10." } },
     route: ({ limit = 10 }) => ["GET", `rewards?limit=${Number(limit) || 10}`],
     shape: ({ networkMode, chainId, rewards = [], summary, notice }) => ({
       ...(networkMode ? { networkMode } : {}),
