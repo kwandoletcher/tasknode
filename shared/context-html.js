@@ -51,3 +51,58 @@ export function normalizeContextBodyForStorage(value = "") {
   const text = String(value || "").slice(0, CONTEXT_DOCUMENT_MAX_CHARS);
   return looksLikeContextHtml(text) ? sanitizeContextHtml(text) : text;
 }
+
+export function contextTextToHtml(value) {
+  const lines = String(value || "").replace(/\r\n/g, "\n").split("\n");
+  let html = "";
+  let listType = "";
+
+  function closeList() {
+    if (!listType) return;
+    html += `</${listType}>`;
+    listType = "";
+  }
+
+  function openList(nextType) {
+    if (listType === nextType) return;
+    closeList();
+    listType = nextType;
+    html += `<${listType}>`;
+  }
+
+  lines.forEach((line) => {
+    const trimmed = line.trim();
+    if (!trimmed) {
+      closeList();
+      return;
+    }
+
+    const heading = /^(#{1,3})\s+(.+)$/.exec(trimmed);
+    if (heading) {
+      closeList();
+      const level = Math.min(heading[1].length, 3);
+      html += `<h${level}>${escapeHtmlText(heading[2])}</h${level}>`;
+      return;
+    }
+
+    const unordered = /^[-*]\s+(.+)$/.exec(trimmed);
+    if (unordered) {
+      openList("ul");
+      html += `<li>${escapeHtmlText(unordered[1])}</li>`;
+      return;
+    }
+
+    const ordered = /^\d+[.)]\s+(.+)$/.exec(trimmed);
+    if (ordered) {
+      openList("ol");
+      html += `<li>${escapeHtmlText(ordered[1])}</li>`;
+      return;
+    }
+
+    closeList();
+    html += `<p>${escapeHtmlText(trimmed)}</p>`;
+  });
+
+  closeList();
+  return html || "<p><br></p>";
+}

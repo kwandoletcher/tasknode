@@ -32,7 +32,10 @@ separate pointer and confirmation.
 
 ### Drafts, proposals and rewrite jobs
 
-`src/features/context/ContextView.jsx` reads `/api/context`.
+`src/features/context/ContextView.jsx` shows the copy in the app state and
+reads `/api/context/document` each time it opens. That route reads Postgres
+for the session's own account. The copy can be older, because each web server
+keeps its own for `APP_STATE_CACHE_TTL_MS`.
 `server/repositories/context.js` manages `context_documents` and
 `context_revisions`. Migrations 016 and 017 change how non-current drafts are
 retained. Do not promise an archive of every keystroke.
@@ -47,6 +50,27 @@ body hash. A mismatch returns 409 and requires a fresh proposal. On success
 `server/context-edit-chat.js` saves the patched document with proposal and
 conversation provenance and marks the proposal applied. Reject leaves the
 document unchanged. `/api/context/edit/save` is a separate save route.
+
+A save can name the version its text came from. `saveContextDocument` compares
+it with the stored one in the transaction that saves. Another version is
+refused with 409 `context_revision_conflict` and the stored document, read in
+that transaction. The page, the agent route and Refine all send the version.
+The agent route calls the refusal `terminal_context_revision_conflict`, Refine
+calls it `context_edit_stale`. The same title and text as stored are never a
+conflict. A save without a version still replaces what is stored, so an older
+open page or an agent that sends none is not protected.
+
+`src/features/context/context-desk.js` holds the page's side in the tab's
+memory: the version of the text in the editor, text not saved yet when the
+member opens another page, and a refusal waiting for a choice. It belongs to
+one account and goes with a reload, a sign-out or another account. A text that
+was refused while the member was on another page is therefore shown only when
+they come back to Context without a reload.
+
+`server/context-edit-html.js` places a partial Refine edit in the stored HTML.
+It changes the lines the edit names. Text added to a section goes before the
+next heading. An edit that touches a cell of a stored table, or whose text
+stands in several places without a line number that names one, is refused.
 
 `server/context-rewrite-actions.js` accepts jobs and exposes their progress,
 artifacts and cancellation. Full rewrite uses `/api/context/rewrite/jobs`.
@@ -112,3 +136,6 @@ retained blocks and access to the corresponding keys.
 - [`scripts/context-edit-smoke.mjs`](../../scripts/context-edit-smoke.mjs)
 - [`scripts/context-history-rpc-smoke.mjs`](../../scripts/context-history-rpc-smoke.mjs)
 - [`scripts/context-rewrite-sample-smoke.mjs`](../../scripts/context-rewrite-sample-smoke.mjs)
+- [`scripts/context-safe-page-smoke.mjs`](../../scripts/context-safe-page-smoke.mjs)
+- [`scripts/context-safe-saves-postgres-smoke.mjs`](../../scripts/context-safe-saves-postgres-smoke.mjs)
+- [`scripts/context-safe-page-browser.mjs`](../../scripts/context-safe-page-browser.mjs), by hand: a built site, Postgres and Chrome

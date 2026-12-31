@@ -14,7 +14,9 @@ Refine Context cleans up an existing context document while preserving meaning. 
 
 Context Refine is the internal `context_edit` chat mode, not a separate modal or Context page tool. `server/product-contracts.js::chatPayload` forces it through Thinking so the user does not pick a model for durable document edits. `server/context-edit-chat.js::executeContextEditChat` loads chat history, the current context document, memory context, task state, and the active pending proposal, renders `prompts/context/context_edit_jobs_v1.xml` with a plain and a line-numbered copy of the document, and calls DeepSeek V4.1 Flash through Vercel AI Gateway with structured output and tools disabled.
 
-Proposals are stored in `context_edit_proposals` through `server/repositories/context-edit.js`. `Accept edit` posts to `/api/context/edit/proposals/:proposalId/apply`, which reloads the latest context document, re-checks the proposal's base revision and body hash, and saves through `server/repositories/context.js::saveContextDocument`. A proposal generated against an older document fails with `context_edit_stale` and does not alter the document.
+Proposals are stored in `context_edit_proposals` through `server/repositories/context-edit.js`. `Accept edit` posts to `/api/context/edit/proposals/:proposalId/apply`, which reloads the latest context document, re-checks the proposal's base revision and body hash, and saves through `server/repositories/context.js::saveContextDocument`. A proposal generated against an older document fails with `context_edit_stale` and does not alter the document. The save repeats the version check in its own transaction, so of two edits accepted at the same moment one is saved and the other is refused.
+
+`server/context-edit-proposals.js` finds the place of the edit, and `server/context-edit-html.js` makes the change in the stored HTML. Unless the operation is `replace_document`, only the lines the edit names change; headings, bold words, lists and tables around them keep their stored form. Text added to a section goes before the next heading.
 
 Refine Context does not publish to PFTL. Publishing remains a separate explicit Context page action requiring an unlocked wallet vault.
 
@@ -46,5 +48,6 @@ sequenceDiagram
 
 - Never save automatically. Only an explicit `Accept edit` applies a proposal.
 - Stale proposals fail with `context_edit_stale` before any save.
+- The same text in several places, without a line number that names one, fails with `context_edit_ambiguous`. An edit that touches a cell of a stored table, even inside one cell, fails with `context_edit_table`. An edit that could not be made without changing other lines, for example one that rewrites a list item together with the list nested in it, fails with `context_edit_not_placed`. The document and the proposal stay as they were.
 - Preserve names, facts, dates, and explicit goals.
 - Show the proposal card, including the target text and replacement, before overwrite.

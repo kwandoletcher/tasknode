@@ -7,12 +7,14 @@ The Team page can also add a generated Team Context block to model-facing person
 ## User Flow
 
 1. The user edits the current context document.
-2. The app saves the current draft to Postgres by updating the active draft row in place.
-3. The editor shows line numbers that correspond to the plain-text context packet used by Context Refine.
-4. The footer shows task-generation context usage; expanding it shows how much of the 60,000 readable-character task-generation budget the current document uses.
-5. If the user has a wallet, they can publish encrypted context pointers to PFTL.
-6. The PFTL cache projects historical context pointers for the linked wallet.
-7. The user can preview and restore a historical version.
+2. The page loads its text from Postgres each time it opens, and saves the current draft by updating the active draft row in place. Each save names the version its text came from.
+3. If the stored text is newer, the save is refused. The page keeps the member's text, shows it beside the stored one and lets the member choose. Autosave and Publish wait until then.
+4. Text that is not saved yet stays in the tab's memory when the member opens another page of the app. It is saved from there, or shown again on return if the save was refused.
+5. The editor shows line numbers that correspond to the plain-text context packet used by Context Refine.
+6. The footer shows task-generation context usage; expanding it shows how much of the 60,000 readable-character task-generation budget the current document uses.
+7. If the user has a wallet, they can publish encrypted context pointers to PFTL.
+8. The PFTL cache projects historical context pointers for the linked wallet.
+9. The user can preview and restore a historical version.
 
 ## Technical Architecture
 
@@ -26,7 +28,7 @@ Context Refine runs through Chat, not a separate Context modal. `src/main.jsx::C
 
 Context Rewrite runs through Chat, not the Context page. It is a billed async job that assembles context, chat, memory, tasks, network profile, Jobs retrieval, and research, then returns a copyable/downloadable Markdown artifact. It does not overwrite the current context document; users can copy from the artifact and decide what to save manually.
 
-Line numbers are generated from the same normalized HTML-to-text idea used by `server/context-line-map.js`. They are inspection anchors for the user and model packet; the server still validates accepted edits by revision, body hash, and exact `target_before` text before saving.
+Line numbers are generated from the same normalized HTML-to-text idea used by `server/context-line-map.js`. They are inspection anchors for the user and model packet; the server still validates accepted edits by revision, body hash, and exact `target_before` text before saving. When that text stands in several places, the line number decides which one is meant.
 
 ## Current Limits
 
@@ -66,3 +68,5 @@ sequenceDiagram
 - Restore must make overwrite behavior explicit.
 - Historical previews should load per document, distinguish queued/loading/error states, and never present failed or idle previews as still loading.
 - Context Refine proposals must not overwrite newer manual edits; stale proposals fail before save.
+- A save from an older text must not replace a newer one. This holds for saves that name their version. A page left open from before versions were sent, or an agent that sends none, still replaces the stored text.
+- Publishing asks Postgres for the version first, also when nothing was edited. The upload and the ledger write come after that check, so publishing is not one step with it.

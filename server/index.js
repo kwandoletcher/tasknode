@@ -74,7 +74,7 @@ const [
   { handleTaskNodeTerminalRoute },
   { handleTaskNodeMcpRoute },
   { handleAccountRoute },
-  { contextEditProposalAction },
+  { contextEditProposalAction, handleContextDocumentRoute },
   { handleContextRewriteRoute },
   { handleDeepResearchRoute },
   { handleDecisionRoute },
@@ -809,12 +809,12 @@ async function routeApi(req, url, res) {
     return true;
   }
 
+  if (await handleContextDocumentRoute({ json, req, res, session, url })) return true;
   if (await handleContextRewriteRoute({ json, readJson, req, res, session, url })) return true;
   if (await handleDeepResearchRoute({ json, readJson, req, res, session, url })) return true;
   if (await handleDecisionRoute({ json, readJson, req, res, session, url })) return true;
 
   if (url.pathname.startsWith("/api/context/edit/proposals/")) {
-    const parts = url.pathname.split("/").filter(Boolean);
     const result = await contextEditProposalAction({ action: parts[5] || "", method: req.method, proposalId: decodeURIComponent(parts[4] || ""), session });
     json(res, result.status, result.body);
     return true;
