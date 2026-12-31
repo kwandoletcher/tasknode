@@ -368,6 +368,7 @@ export const apiRoutePolicies = [
   },
   { id: "tasks", path: "/api/tasks", methods: ["GET"], auth: "optional" },
   { id: "task_requests", path: "/api/tasks/requests", methods: ["GET"], auth: "optional" },
+  { id: "task_results", path: "/api/tasks/results", methods: ["GET"], auth: "session", rateLimit: { limit: 60, windowMs: 60_000 } },
   { id: "task_detail", path: "/api/tasks/detail", methods: ["GET"], auth: "optional" },
   {
     id: "task_request_intent",

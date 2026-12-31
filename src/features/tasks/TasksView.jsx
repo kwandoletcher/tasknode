@@ -11,6 +11,7 @@ import { EmptyState } from "../chat/AppChatDialogs.jsx";
 import { EMPTY_TASKS, recordClientObservabilityEvent } from "../../app/app-shell-shared.jsx";
 
 const TaskRequestModal = lazy(() => import("./TaskRequestModal.jsx").then(module => ({ default: module.TaskRequestModal })));
+const RewardedResults = lazy(() => import("./RewardedResults.jsx").catch(() => ({ default: ({ children }) => children })));
 
 export function TasksView({
   isL1 = false,
@@ -288,6 +289,24 @@ export function TasksView({
       desc: "Paid tasks appear here after the reward is synced.",
     },
   }[tasksTab];
+  const list = currentTabTasks.length > 0 ? (
+    <div className="task-list task-entry-list">
+      {currentTabTasks.map((task, index) => (
+        <TaskRow
+          isFirst={index === 0}
+          key={task.taskId || task.fullId || task.id}
+          onClick={() => onSelectTask(task)}
+          task={task}
+        />
+      ))}
+    </div>
+  ) : (
+    <EmptyState
+      icon={emptyCopy.icon}
+      title={emptyCopy.title}
+      desc={emptyCopy.desc}
+    />
+  );
 
   return (
     <div className="route-scroll">
@@ -372,24 +391,11 @@ export function TasksView({
           })}
         </div>
 
-        {currentTabTasks.length > 0 ? (
-          <div className="task-list task-entry-list">
-            {currentTabTasks.map((task, index) => (
-              <TaskRow
-                isFirst={index === 0}
-                key={task.taskId || task.fullId || task.id}
-                onClick={() => onSelectTask(task)}
-                task={task}
-              />
-            ))}
-          </div>
-        ) : (
-          <EmptyState
-            icon={emptyCopy.icon}
-            title={emptyCopy.title}
-            desc={emptyCopy.desc}
-          />
-        )}
+        {tasksTab === "rewarded" ? (
+          <Suspense fallback={list}>
+            <RewardedResults accountId={accountId} onSelectTask={onSelectTask} state={visibleState}>{list}</RewardedResults>
+          </Suspense>
+        ) : list}
         {taskRequestOpen && (
           <Suspense fallback={<div role="status">Loading task request…</div>}>
             <TaskRequestModal

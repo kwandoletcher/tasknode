@@ -254,6 +254,7 @@
     "scripts/task-intake-generation-smoke.mjs",
     "scripts/task-legacy-review-recovery-smoke.mjs",
     "scripts/terminal-reward-outcome-postgres-smoke.mjs",
+    "scripts/rewarded-results-postgres-smoke.mjs",
     "scripts/airdrop-l1-tasks-postgres-smoke.mjs",
     "scripts/profile-daily-airdrop-packet-smoke.mjs",
     "scripts/task-projection-postgres-smoke.mjs",
