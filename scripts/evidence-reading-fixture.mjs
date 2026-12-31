@@ -78,6 +78,7 @@ export const LINKS = {
   "page with a NUL and an emoji at the cut": { url: `${site}/odd`, first: { [`${site}/odd`]: () => reply(`\u0000${"x".repeat(5_998)}${"\u{1F600}".repeat(10)}`) } },
   "empty page": { url: `${site}/empty`, first: { [`${site}/empty`]: page("") } },
   "address inside Task Node's network": { url: "http://169.254.169.254/latest", first: {} },
+  "long page with a server error the second time": { url: `${site}/long-flaky`, first: { [`${site}/long-flaky`]: page(words(41_000)) }, then: { [`${site}/long-flaky`]: busy } },
 };
 
 const answers = {

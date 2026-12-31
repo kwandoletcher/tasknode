@@ -49,12 +49,14 @@ const EXPECTED = {
   "page with a NUL and an emoji at the cut": ["verified", "Only 6,000 of 6,019 characters are in the excerpt.", "", ["cut", 6000, 6019]],
   "empty page": ["verified", "", "", ["opened", 0, 0]],
   "address inside Task Node's network": ["unverified", "", undefined, ["failed"]],
+  "long page with a server error the second time": ["verified", "Only 6,000 of 41,000 characters are in the excerpt.", "proof proof", ["cut", 6000, 41000]],
 };
 // The member's note word for word, where a raw error or an address of Task Node's network must not show, or a fact could go missing.
 const NOTES = {
   "address that cannot be reached": "The address could not be reached.",
   "address inside Task Node's network": "Task Node did not open this address. It is not a public web address, or it was not found.",
   "gist read without GitHub's API": "The reviewer got 6,000 of 7,000 characters. Only the gist's first file was read, because GitHub's API did not give the whole gist.",
+  "long page with a server error the second time": "The reviewer got 6,000 of 41,000 characters. For the reward the address answered with a server error (503), so the first reading was used.",
 };
 const names = Object.keys(LINKS);
 const pairs = names.reduce((all, name, index) => (index % 2 ? all.at(-1).push(name) : all.push([name]), all), []);
@@ -95,6 +97,15 @@ try {
       if (member) check(`${name}, member's list`, seen && [seen.state, seen.charactersRead, seen.charactersTotal].filter((value) => value !== undefined), member);
       check(`${name}, the list shows the address as typed`, seen?.address, link.url);
       if (NOTES[name]) check(`${name}, the member's note`, seen?.note, NOTES[name]);
+      if (name === "long page with a server error the second time") {
+        const [first, second] = [asked.currentVerificationRequest.evidenceReading, paid.rewardOutcome.evidenceReading].map((reading) => reading?.readAt);
+        check(`${name}, the reviewer is told of the cut and of both readings`, reason, "Public URL content was fetched through the SSRF-safe evidence resolver. " +
+          `Only 6,000 of 41,000 characters are in the excerpt. It was read at ${first}. Opened again at ${second}, it answered with a server error (503), so this is the first reading.`);
+        check(`${name}, the text is the first reading's`, [artifact?.excerpt.length, artifact?.excerpt.includes("503")], [6000, false]);
+        check(`${name}, the list beside the question`, plain(asked.currentVerificationRequest.evidenceReading?.items[position + 1]),
+          { stage: "submission", item: position + 2, type: "url", address: link.url, state: "cut", charactersRead: 6000, charactersTotal: 41000, note: "The reviewer got 6,000 of 41,000 characters." });
+        console.log(`  the reviewer's note in full: ${reason}\n  the member's row beside the result: ${JSON.stringify(seen)}`);
+      }
       if (name === "gist with one long file") {
         const included = Number((artifact?.excerpt || "").split("included_chars=")[1]?.split("\n")[0]);
         check(`${name}, its mark survives and the numbers agree`, [artifact?.excerpt.endsWith(`[truncated omitted_chars=${50_000 - included}]`), artifact?.excerpt.length <= 30_000, seen?.charactersRead, seen?.charactersTotal], [true, true, included, 50_000]);
