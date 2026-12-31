@@ -1,3 +1,4 @@
+import { CONTEXT_REVISION_CONFLICT } from "./context-revision.js";
 import { getLinkedWallet } from "./repositories/account-wallets.js";
 import { getContextHistory, saveContextDocument } from "./repositories/context.js";
 import { fetchContextIpfsJson, normalizeContextCid } from "./context-ipfs.js";
@@ -155,7 +156,9 @@ export async function contextEditSave(payload, method, session = null) {
     accountId: session.accountId,
     title: payload?.title,
     body: payload?.body,
+    expectedRevision: payload?.revision,
   });
+  if (result.error === CONTEXT_REVISION_CONFLICT) return { status: result.status, body: { ...result, action: action.id } };
 
   if (!result.ok) {
     return actionResponse({

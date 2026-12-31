@@ -247,6 +247,7 @@ resource membership, or other context beyond a generic identity class.
 | `wallet_link_verify` | `/api/wallet/link/verify` | `POST` | `handler` | strict JSON ≤ 8192 bytes | 30 / 600s |
 | `wallet_action` | `/api/wallet/create/start`<br>`/api/wallet/initiation/retry`<br>`/api/wallet/unlock/start`<br>`/api/wallet/delink`<br>`/api/wallet/relink/start` | `POST` | `handler` | 5 strict path-specific JSON contracts | 20 / 600s |
 | `context` | `/api/context` | `GET` | `optional` | — | — |
+| `context_document` | `/api/context/document` | `GET` | `session` | — | 120 / 60s |
 | `context_history` | `/api/context/history` | `GET` | `optional` | — | — |
 | `context_history_ipfs` | `/api/context/history/ipfs//…` | `GET` | `handler` | — | — |
 | `context_actions` | `/api/context/actions` | `GET` | `none` | — | — |
@@ -268,4 +269,4 @@ resource membership, or other context beyond a generic identity class.
 | `usage_admin_credit` | `/api/usage/credit/admin` | `POST` | `admin_bearer` | strict JSON ≤ 4096 bytes | 20 / 600s |
 | `usage_ledger` | `/api/usage/ledger` | `GET` | `session` | — | — |
 
-Total: **242 route policies** and **8 authentication modes**.
+Total: **243 route policies** and **8 authentication modes**.

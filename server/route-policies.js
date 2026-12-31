@@ -888,6 +888,7 @@ export const apiRoutePolicies = [
     ],
   },
   { id: "context", path: "/api/context", methods: ["GET"], auth: "optional" },
+  { id: "context_document", path: "/api/context/document", methods: ["GET"], auth: "session", rateLimit: { limit: 120, windowMs: 60_000 } },
   { id: "context_history", path: "/api/context/history", methods: ["GET"], auth: "optional" },
   { id: "context_history_ipfs", prefix: "/api/context/history/ipfs/", methods: ["GET"], auth: "handler" },
   { id: "context_actions", path: "/api/context/actions", methods: ["GET"], auth: "none" },

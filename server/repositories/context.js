@@ -2,6 +2,7 @@ import { splitWhitespace } from "../../shared/text-protocol.js";
 import { isIdentifierChar, isWhitespace, replaceCharacterRuns, trimCharacters } from "../../shared/text-protocol.js";
 import { createHash, randomUUID } from "node:crypto";
 import { normalizeContextHistoryProjection } from "../context-history.js";
+import { contextRevisionConflict, contextRevisionGiven, contextRevisionIsStale } from "../context-revision.js";
 import { databaseEnabled, databaseStatus, query, transaction } from "../db/pool.js";
 import {
   getContextDocument as getRuntimeContextDocument,
@@ -268,6 +269,21 @@ function runtimeHasSavedContext(document) {
   return Boolean(document?.accountId && Number(document?.revision || 0) > 0);
 }
 
+async function lockContextDocument(client, accountId) {
+  const result = await client.query(
+    `
+      SELECT d.*, COALESCE(r.body, '') AS body
+      FROM context_documents d
+      LEFT JOIN context_revisions r ON r.id = d.current_revision_id
+      WHERE d.account_id = $1 AND d.deleted_at IS NULL
+      LIMIT 1
+      FOR UPDATE OF d
+    `,
+    [accountId]
+  );
+  return result.rows[0] || null;
+}
+
 async function selectContextDocument(accountId) {
   const result = await query(
     `
@@ -318,7 +334,10 @@ export async function getContextDocument({ accountId = "" } = {}) {
   return defaultContextDocument({ accountId: normalizedAccountId });
 }
 
+// `expectedRevision` is the version the text was written from. Another stored version refuses the save, and the
+// refusal carries the stored document as this transaction read it. Without it the save replaces what is stored.
 export async function saveContextDocument({
+  expectedRevision = null,
   accountId = "",
   title = "",
   body = "",
@@ -331,6 +350,7 @@ export async function saveContextDocument({
   }
   if (!useDatabase()) {
     return saveRuntimeContextDocument({
+      expectedRevision,
       accountId: normalizedAccountId,
       title,
       body: cleanBody(body),
@@ -385,10 +405,24 @@ export async function saveContextDocument({
       };
     }
 
+    if (contextRevisionIsStale(expectedRevision, currentRevision)) {
+      if (current) return { ...current, body: currentRevisionRow?.body, refused: true };
+      return {
+        id: documentId,
+        account_id: normalizedAccountId,
+        title: runtimeDocument.title,
+        body: normalizeContextBodyForStorage(runtimeDocument.body || ""),
+        revision: currentRevision,
+        created_at: runtimeDocument.createdAt,
+        updated_at: runtimeDocument.updatedAt,
+        refused: true,
+      };
+    }
+
     const nextRevision = currentRevision + 1;
     const revisionId = currentRevisionRow?.id || `ctxrev_${randomUUID()}`;
 
-    await client.query(
+    const created = await client.query(
       `
         INSERT INTO context_documents (
           id,
@@ -408,6 +442,11 @@ export async function saveContextDocument({
         dateOrNull(runtimeDocument?.createdAt) || now,
       ]
     );
+    if (!current && !created.rowCount && contextRevisionGiven(expectedRevision)) {
+      // Another first save created the document between the read above and this insert.
+      const stored = await lockContextDocument(client, normalizedAccountId);
+      if (stored) return { ...stored, refused: stored.title !== normalizedTitle || stored.body !== normalizedBody };
+    }
 
     const savedRevision = currentRevisionRow
       ? await client.query(
@@ -491,7 +530,7 @@ export async function saveContextDocument({
   });
 
   return {
-    ok: true,
+    ...(document.refused ? contextRevisionConflict() : { ok: true }),
     document: publicContextDocument(document),
   };
 }

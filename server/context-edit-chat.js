@@ -22,7 +22,9 @@ import {
   applyContextEditProposalToDocument,
   parseContextEditOutput,
 } from "./context-edit-proposals.js";
+import { editProblem } from "./context-edit-html.js";
 import { contextDocumentPacket } from "./context-line-map.js";
+import { CONTEXT_REVISION_CONFLICT } from "./context-revision.js";
 
 export const contextEditMode = "context_edit";
 const contextEditChatMode = "Thinking";
@@ -193,6 +195,7 @@ export async function applyContextEditProposal({
     accountId,
     title: patched.title,
     body: patched.body,
+    expectedRevision: document.revision,
     source: "context_edit_chat_mode",
     provenance: {
       proposalId: proposal.id,
@@ -203,6 +206,9 @@ export async function applyContextEditProposal({
     },
   });
 
+  if (saved.error === CONTEXT_REVISION_CONFLICT) {
+    throw editProblem("The context document changed while this edit was being saved. Regenerate the edit against the latest document.", 409, "context_edit_stale");
+  }
   if (!saved.ok) {
     const error = new Error(saved.error || "context_edit_save_failed");
     error.status = saved.status || 500;

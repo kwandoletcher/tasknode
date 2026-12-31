@@ -12,6 +12,7 @@ import { handleHiveAgentRoute } from "./hive-agent-chat.js";
 import { fetchPftBalance } from "./pftl-balance.js";
 import { resolveTerminalBalance } from "./l1/terminal-balance.js";
 import { getContextDocument, saveContextDocument } from "./repositories/context.js";
+import { CONTEXT_REVISION_CONFLICT } from "./context-revision.js";
 import {
   getTerminalTaskProjectionDetail,
   listTaskProjectionCounts,
@@ -518,21 +519,6 @@ async function handleTerminalTaskNodeRoute({ json, readJson, req, res, url, orig
     }
 
     const payload = await readJson(req, 256 * 1024);
-    const expectedRevision = Number(payload?.revision);
-    if (
-      Number.isFinite(expectedRevision) &&
-      expectedRevision >= 0 &&
-      expectedRevision !== Number(current.revision || 0)
-    ) {
-      json(res, 409, {
-        ok: false,
-        error: "terminal_context_revision_conflict",
-        message: "Task Node context changed after it was opened. Refresh before saving.",
-        context: terminalContextDocument(current),
-      });
-      return true;
-    }
-
     const title = safeText(payload?.title || current.title || "Task Node Context", 120);
     const body = String(payload?.body ?? "");
     if (!body.trim()) {
@@ -549,6 +535,7 @@ async function handleTerminalTaskNodeRoute({ json, readJson, req, res, url, orig
       accountId: session.accountId,
       title,
       body,
+      expectedRevision: payload?.revision,
       source: "pfterminal",
       provenance: {
         surface: "pfterminal",
@@ -556,6 +543,16 @@ async function handleTerminalTaskNodeRoute({ json, readJson, req, res, url, orig
         previousRevision: current.revision || 0,
       },
     });
+
+    if (result.error === CONTEXT_REVISION_CONFLICT) {
+      json(res, 409, {
+        ok: false,
+        error: "terminal_context_revision_conflict",
+        message: "Task Node context changed after it was opened. Refresh before saving.",
+        context: terminalContextDocument(result.document),
+      });
+      return true;
+    }
 
     if (!result.ok) {
       json(res, result.status || 400, {

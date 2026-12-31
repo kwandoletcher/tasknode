@@ -1347,7 +1347,7 @@ export function App() {
           {view === "context" && (
             <Suspense fallback={<StatusBanner>Loading context</StatusBanner>}>
               <ContextView
-                context={appState?.context}
+                accountId={walletAccountId} isAccountCurrent={() => !accountBoundaryRef.current.transitioning} context={appState?.context}
                 isL1={networkMode.isL1}
                 linkedWalletAddress={taskAddress}
                 onContextChange={refreshAppState}

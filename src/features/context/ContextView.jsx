@@ -1,5 +1,7 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { AlertTriangle, ArrowUp, Bold, Check, ChevronDown, Copy, Database, Hash, Heading1, Heading2, Heading3, Italic, List, ListOrdered, Lock, Table, Unlock, X } from "lucide-react";
+import { ContextConflict } from "./ContextConflict.jsx";
+import { accountHeader, checkFromDesk, leaveDesk, openDesk, readStoredContext, saveFromDesk } from "./context-desk.js";
 import { ContextToolButton, contextWordCount, stripContextHtml, truncateCid } from "./context-view-utils.jsx";
 import { sanitizeContextHtml } from "../../../shared/context-html";
 import { contextBodyText, contextLineCount as countContextLines } from "../../../shared/context-line-map.js";
@@ -7,7 +9,7 @@ import { CONTEXT_DOCUMENT_MAX_CHARS, contextBudgetMetrics, TASKGEN_CONTEXT_MAX_C
 import { walletVaultDisplayState } from "../wallet/wallet-state";
 import { buildContextVersions, contextBodyToHtml, contextEditorLineRows, contextPreviewText, editorSelectionRange, formatContextTimestamp, formatRelativeShort, refreshContextStateAfterSave, requestContextSaveJson } from "./context-view-state.js";
 
-export function ContextView({ context, isL1 = false, linkedWalletAddress = "", onContextChange, onHydrateContext, onPublishContext, walletVault }) {
+export function ContextView({ accountId = "", context, isAccountCurrent = () => true, isL1 = false, linkedWalletAddress = "", onContextChange, onHydrateContext, onPublishContext, walletVault }) {
   const initialDocument = context?.document || {};
   const savePath = context?.savePath || initialDocument.savePath || "/api/context/edit/save";
   const history = useMemo(() => context?.history || {}, [context?.history]);
@@ -85,13 +87,18 @@ export function ContextView({ context, isL1 = false, linkedWalletAddress = "", o
   const previewHydrationRunRef = useRef(0);
   const dirtyRef = useRef(false);
   const savingRef = useRef(false);
+  const checkingRef = useRef(false);
   const saveContextRef = useRef(async () => false);
   const titleRef = useRef(initialDocument.title || "Task Node Context");
   const lastSavedHtmlRef = useRef(contextBodyToHtml(initialDocument.body || ""));
-  const latestContextDocumentRef = useRef({
-    id: initialDocument.id || "",
-    revision: Number(initialDocument.revision || 0),
-  });
+  // The version of the text in the editor, text not saved yet and an open choice. They outlive this page, not the tab.
+  const deskRef = useRef(null);
+  deskRef.current = openDesk(accountId);
+  const [conflict, setConflict] = useState(deskRef.current.conflict);
+  const sendRef = useRef(null);
+  sendRef.current = async (payload) => isAccountCurrent()
+    ? requestContextSaveJson(savePath, payload, accountHeader(deskRef.current))
+    : { ok: false, status: 409, body: { message: "The account is changing. Nothing was saved." } };
 
   const refreshContextLineRows = useCallback((fallbackLineCount = 1) => {
     window.requestAnimationFrame(() => {
@@ -104,38 +111,74 @@ export function ContextView({ context, isL1 = false, linkedWalletAddress = "", o
     });
   }, []);
 
-  useEffect(() => {
-    const nextDocument = context?.document || {};
-    const nextDocumentId = nextDocument.id || "";
-    const nextRevision = Number(nextDocument.revision || 0);
-    const latestDocument = latestContextDocumentRef.current || {};
-    if (
-      nextDocumentId &&
-      latestDocument.id === nextDocumentId &&
-      nextRevision < Number(latestDocument.revision || 0)
-    ) {
-      return;
-    }
+  const fillEditor = useCallback((nextTitle, nextHtml) => {
+    setTitle(nextTitle);
+    titleRef.current = nextTitle;
+    if (editorRef.current && editorRef.current.innerHTML !== nextHtml) editorRef.current.innerHTML = nextHtml;
+    setContextBudgetHtml(nextHtml);
+    const nextLineCount = countContextLines(nextHtml);
+    setContextLineCount(nextLineCount);
+    refreshContextLineRows(nextLineCount);
+  }, [refreshContextLineRows]);
 
+  const hasUnsavedText = useCallback(() => Boolean(editorRef.current) && (
+    editorRef.current.innerHTML !== lastSavedHtmlRef.current
+    || titleRef.current !== (deskRef.current.base?.title || "Task Node Context")
+  ), []);
+
+  // Puts a stored document into the editor. Its version comes with it, never without it.
+  const showDocument = useCallback((nextDocument) => {
     const nextTitle = nextDocument.title || "Task Node Context";
-    const nextHtml = contextBodyToHtml(nextDocument.body || "");
-    const preserveLocalDraft = dirtyRef.current;
-    latestContextDocumentRef.current = { id: nextDocumentId, revision: nextRevision };
+    deskRef.current.base = nextDocument;
     setDocumentState(nextDocument);
     setSavedTitle(nextTitle);
-    lastSavedHtmlRef.current = nextHtml;
-    if (!preserveLocalDraft) {
-      setTitle(nextTitle);
-      titleRef.current = nextTitle;
-      if (editorRef.current) editorRef.current.innerHTML = nextHtml;
-      setContextBudgetHtml(nextHtml);
-      const nextLineCount = countContextLines(nextHtml);
-      setContextLineCount(nextLineCount);
-      refreshContextLineRows(nextLineCount);
-      setDirty(false);
-      setSaveMessage("");
+    fillEditor(nextTitle, contextBodyToHtml(nextDocument.body || ""));
+    lastSavedHtmlRef.current = editorRef.current?.innerHTML || "";
+    dirtyRef.current = false;
+    setDirty(false);
+    setSaveMessage("");
+  }, [fillEditor]);
+
+  // A document from the app state, which can be an old copy, or from the database. Text that is not saved yet stays in
+  // the editor with its own version: the server then refuses the save and sends the newer text back.
+  const shownDeskRef = useRef(null);
+  const receiveDocument = useCallback((nextDocument) => {
+    const desk = deskRef.current;
+    const isNewer = !desk.base || Number(nextDocument.revision || 0) > Number(desk.base.revision || 0);
+    if (shownDeskRef.current === desk) {
+      if (isNewer && !desk.conflict && !hasUnsavedText()) showDocument(nextDocument);
+      return;
     }
-  }, [context?.document, refreshContextLineRows]);
+    shownDeskRef.current = desk;
+    const { conflict: open, draft } = desk;
+    showDocument(isNewer && !draft ? nextDocument : desk.base);
+    if (draft) fillEditor(draft.title, draft.html);
+    setConflict(open);
+  }, [fillEditor, hasUnsavedText, showDocument]);
+
+  useEffect(() => {
+    receiveDocument(context?.document || {});
+  }, [accountId, context?.document, receiveDocument]);
+
+  // The page's text comes from the database each time it opens. Until then, and if that fails, the copy is shown.
+  useEffect(() => {
+    if (!accountId) return undefined;
+    let open = true;
+    readStoredContext(deskRef.current).then((result) => {
+      if (open && result.ok && result.body?.document) receiveDocument(result.body.document);
+    });
+    return () => { open = false; };
+  }, [accountId, receiveDocument]);
+
+  // The editor is still there when this runs. What is not saved goes on being saved without the page.
+  useLayoutEffect(() => {
+    const editor = editorRef;
+    return () => {
+      const desk = deskRef.current;
+      if (hasUnsavedText()) void leaveDesk(desk, { send: sendRef.current, title: titleRef.current, html: editor.current.innerHTML });
+      else Object.assign(desk, { conflict: null, draft: null });
+    };
+  }, [hasUnsavedText]);
 
   useEffect(() => {
     dirtyRef.current = dirty;
@@ -397,18 +440,24 @@ export function ContextView({ context, isL1 = false, linkedWalletAddress = "", o
     [canEdit, recomputeDirty, restoreSelection]
   );
 
-  const saveContext = useCallback(async () => {
-    if (!canEdit || savingRef.current || !editorRef.current) return false;
+  const saveContext = useCallback(async ({ keepMine = false } = {}) => {
+    const desk = deskRef.current;
+    if (!canEdit || savingRef.current || !editorRef.current || desk.foreign) return false;
+    if (desk.conflict && !keepMine) {
+      // The save of the last visit can be refused after the member is back on the page.
+      setConflict(desk.conflict);
+      return false;
+    }
 
     savingRef.current = true;
     setSaving(true);
     setSaveMessage("");
-    const body = sanitizeContextHtml(editorRef.current.innerHTML);
+    const sentHtml = editorRef.current.innerHTML;
     const requestTitle = titleRef.current;
 
     let result;
     try {
-      result = await requestContextSaveJson(savePath, { title: requestTitle, body });
+      result = await saveFromDesk(desk, { send: sendRef.current, title: requestTitle, body: sanitizeContextHtml(sentHtml), keepMine });
     } catch {
       setSaveMessage("Context could not be saved.");
       savingRef.current = false;
@@ -416,6 +465,8 @@ export function ContextView({ context, isL1 = false, linkedWalletAddress = "", o
       return false;
     }
 
+    setConflict(desk.conflict);
+    if (editorRef.current) setContextBudgetHtml(editorRef.current.innerHTML);
     if (!result.ok || !result.body?.document) {
       setSaveMessage(result.body?.message || "Context could not be saved.");
       savingRef.current = false;
@@ -423,45 +474,32 @@ export function ContextView({ context, isL1 = false, linkedWalletAddress = "", o
       return false;
     }
 
-    const savedDocument = result.body.document;
-    let refreshedState = null;
-    try {
-      refreshedState = await refreshContextStateAfterSave(onContextChange);
-    } catch {
-      refreshedState = null;
+    // The new version belongs to the text that was sent, not to words typed since or to a newer copy.
+    const savedTitleNow = desk.base.title || "Task Node Context";
+    lastSavedHtmlRef.current = sentHtml;
+    setDocumentState(desk.base);
+    setSavedTitle(savedTitleNow);
+    if (titleRef.current === requestTitle) {
+      titleRef.current = savedTitleNow;
+      setTitle(savedTitleNow);
     }
-    const refreshedDocument = refreshedState?.context?.document;
-    const durableDocument =
-      refreshedDocument?.id === savedDocument.id &&
-      Number(refreshedDocument.revision || 0) >= Number(savedDocument.revision || 0)
-        ? refreshedDocument
-        : savedDocument;
-    const currentBody = sanitizeContextHtml(editorRef.current?.innerHTML || "");
-    const currentTitle = titleRef.current;
-    const continuedEditing = currentBody !== body || currentTitle !== requestTitle;
-    setContextBudgetHtml(currentBody || contextBodyToHtml(durableDocument.body || ""));
-
-    setDocumentState(durableDocument);
-    latestContextDocumentRef.current = {
-      id: durableDocument.id || "",
-      revision: Number(durableDocument.revision || 0),
-    };
-    setSavedTitle(durableDocument.title || "Task Node Context");
-    lastSavedHtmlRef.current = contextBodyToHtml(durableDocument.body || "");
-    if (continuedEditing) {
-      dirtyRef.current = true;
-      setDirty(true);
-    } else {
-      setTitle(durableDocument.title || "Task Node Context");
-      titleRef.current = durableDocument.title || "Task Node Context";
-      setSaveMessage("Saved just now");
-      dirtyRef.current = false;
-      setDirty(false);
+    try {
+      await refreshContextStateAfterSave(onContextChange);
+    } catch {
+      // The rest of the app catches up later.
     }
     savingRef.current = false;
+    if (!mountedRef.current) return true;
+    const continuedEditing = hasUnsavedText();
+    if (!continuedEditing) {
+      desk.draft = null;
+      setSaveMessage("Saved just now");
+    }
+    dirtyRef.current = continuedEditing;
+    setDirty(continuedEditing);
     setSaving(false);
     return true;
-  }, [canEdit, onContextChange, savePath]);
+  }, [canEdit, hasUnsavedText, onContextChange]);
 
   useEffect(() => {
     saveContextRef.current = saveContext;
@@ -485,6 +523,31 @@ export function ContextView({ context, isL1 = false, linkedWalletAddress = "", o
     setContextLineCount(nextLineCount);
     refreshContextLineRows(nextLineCount);
     recomputeDirty();
+  };
+
+  const chooseText = async (keepMine) => {
+    const desk = deskRef.current;
+    if (keepMine) {
+      await saveContext({ keepMine });
+      return;
+    }
+    const stored = desk.conflict;
+    Object.assign(desk, { conflict: null, draft: null });
+    setConflict(null);
+    showDocument(stored);
+  };
+
+  // A published text cannot be taken back, so the database is asked first, also when nothing was edited here.
+  // A second press while the first is still checking or saving does nothing, or it would publish twice.
+  const holdsStoredText = async () => {
+    if (savingRef.current || checkingRef.current) return false;
+    const desk = deskRef.current;
+    checkingRef.current = true;
+    const result = await checkFromDesk(desk, { title: titleRef.current, body: editorRef.current?.innerHTML || "" });
+    checkingRef.current = false;
+    setConflict(desk.conflict);
+    if (!result.ok) setSaveMessage(result.body?.message || "The stored text could not be checked. Nothing was published.");
+    return result.ok;
   };
 
   const flushPendingContextSave = useCallback(() => {
@@ -783,6 +846,7 @@ export function ContextView({ context, isL1 = false, linkedWalletAddress = "", o
 
   const publishContext = async (passphrase = "") => {
     if (publishing) return;
+    if (!(await holdsStoredText())) return;
     if (dirty) {
       const saved = await saveContext();
       if (!saved) return;
@@ -822,7 +886,7 @@ export function ContextView({ context, isL1 = false, linkedWalletAddress = "", o
       const result = await onPublishContext({
         title: isL1 ? titleRef.current || title : title,
         body,
-        revision: (isL1 ? latestContextDocumentRef.current?.revision : 0) || documentState.revision || 0,
+        revision: (isL1 ? deskRef.current.base?.revision : 0) || documentState.revision || 0,
         wordCount: contextWordCount(body),
         path: manifestAction?.path || "/api/context/manifest/ink",
         ...(isL1 ? { passphrase, onProgress: (step) => { if (mountedRef.current) setPublishStep(step); }, isCurrent: () => mountedRef.current && isL1Ref.current } : {}),
@@ -851,6 +915,8 @@ export function ContextView({ context, isL1 = false, linkedWalletAddress = "", o
 
   const statusText = (() => {
     if (!canEdit) return "Sign in to save context";
+    if (conflict) return "Not saved. Choose which text to keep.";
+    if (deskRef.current.foreign) return deskRef.current.foreign.body.message;
     if (publishing) return publishStep || "Publishing";
     if (saving) return "Saving";
     if (dirty) return "Editing";
@@ -977,6 +1043,10 @@ export function ContextView({ context, isL1 = false, linkedWalletAddress = "", o
               <span>{copied ? "Copied" : "Copy"}</span>
             </button>
           </div>
+
+          {conflict && (
+            <ContextConflict html={contextBudgetHtml} onChoose={chooseText} saving={saving} stored={conflict} title={title} />
+          )}
 
           <div className="ctx-writing-surface">
             <input

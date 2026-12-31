@@ -1,6 +1,7 @@
 import { isWhitespace, replaceCharacterRuns } from "../shared/text-protocol.js";
 import { randomUUID } from "node:crypto";
 import { normalizeContextHistoryProjection } from "./context-history.js";
+import { contextRevisionConflict, contextRevisionIsStale } from "./context-revision.js";
 import { CONTEXT_DOCUMENT_MAX_CHARS } from "../shared/context-budget.js";
 
 export function createRuntimeChatContextStore({ state, saveState, safeId, contextHistorySnapshotKey, storePath } = {}) {
@@ -246,8 +247,14 @@ export function createRuntimeChatContextStore({ state, saveState, safeId, contex
     return { id: `ctx_${key}`, accountId: canEdit ? normalizedAccountId : null, title: "Task Node Context", body: defaultContextBody(), revision: 0, createdAt: now, updatedAt: now, canEdit, savePath: "/api/context/edit/save" };
   }
 
-  function saveContextDocument({ accountId = "", title = "", body = "" } = {}) {
+  function saveContextDocument({ accountId = "", title = "", body = "", expectedRevision = null } = {}) {
     if (!accountId) return { ok: false, status: 401, error: "context_login_required" };
+    const stored = getContextDocument({ accountId });
+    if (contextRevisionIsStale(expectedRevision, stored.revision)) {
+      const sentTitle = replaceCharacterRuns(String(title || "Task Node Context").trim(), isWhitespace, " ").slice(0, 120);
+      const same = stored.title === sentTitle && stored.body === String(body || "").slice(0, CONTEXT_DOCUMENT_MAX_CHARS);
+      return { ...(same ? { ok: true } : contextRevisionConflict()), document: stored };
+    }
     const normalizedAccountId = safeId(accountId, "account");
     const existing = state.contextDocuments[normalizedAccountId];
     const now = new Date().toISOString();

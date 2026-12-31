@@ -55,16 +55,21 @@ paths = [
   "scripts/context-publish-live-smoke.mjs",
   "scripts/context-rewrite-live-smoke.mjs",
   "scripts/context-rewrite-sample-smoke.mjs",
+  "scripts/context-safe-page-browser.mjs",
+  "scripts/context-safe-page-smoke.mjs",
+  "scripts/context-safe-saves-postgres-smoke.mjs",
   "scripts/import-runtime-store-context.mjs",
   "server/context-briefing.js",
   "server/context-edit-actions.js",
   "server/context-edit-chat.js",
+  "server/context-edit-html.js",
   "server/context-edit-prompts.js",
   "server/context-edit-proposals.js",
   "server/context-history-rpc.js",
   "server/context-history.js",
   "server/context-line-map.js",
   "server/context-publish.js",
+  "server/context-revision.js",
   "server/context-rewrite-actions.js",
   "server/context-rewrite-prompts.js",
   "server/context-rewrite-provider.js",
@@ -109,6 +114,10 @@ kind = "test"
 
 [[verification]]
 path = "scripts/context-history-rpc-smoke.mjs"
+kind = "test"
+
+[[verification]]
+path = "scripts/context-safe-page-smoke.mjs"
 kind = "test"
 
 [[verification]]

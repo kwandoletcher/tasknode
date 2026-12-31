@@ -1,6 +1,6 @@
 import { requestJson } from "../../api";
 import { contextWordCount, stripContextHtml, truncateCid } from "./context-view-utils.jsx";
-import { escapeContextHtml, looksLikeContextHtml, sanitizeContextHtml } from "../../../shared/context-html";
+import { contextTextToHtml, looksLikeContextHtml, sanitizeContextHtml } from "../../../shared/context-html";
 import { CONTEXT_DOCUMENT_MAX_CHARS } from "../../../shared/context-budget.js";
 
 export function pickContextText(value) {
@@ -85,61 +85,6 @@ export function formatRelativeShort(value, now = Date.now()) {
   const hours = Math.round(minutes / 60);
   if (hours < 24) return `${hours}h ago`;
   return `${Math.round(hours / 24)}d ago`;
-}
-
-export function contextTextToHtml(value) {
-  const lines = String(value || "").replace(/\r\n/g, "\n").split("\n");
-  let html = "";
-  let listType = "";
-
-  function closeList() {
-    if (!listType) return;
-    html += `</${listType}>`;
-    listType = "";
-  }
-
-  function openList(nextType) {
-    if (listType === nextType) return;
-    closeList();
-    listType = nextType;
-    html += `<${listType}>`;
-  }
-
-  lines.forEach((line) => {
-    const trimmed = line.trim();
-    if (!trimmed) {
-      closeList();
-      return;
-    }
-
-    const heading = /^(#{1,3})\s+(.+)$/.exec(trimmed);
-    if (heading) {
-      closeList();
-      const level = Math.min(heading[1].length, 3);
-      html += `<h${level}>${escapeContextHtml(heading[2])}</h${level}>`;
-      return;
-    }
-
-    const unordered = /^[-*]\s+(.+)$/.exec(trimmed);
-    if (unordered) {
-      openList("ul");
-      html += `<li>${escapeContextHtml(unordered[1])}</li>`;
-      return;
-    }
-
-    const ordered = /^\d+[.)]\s+(.+)$/.exec(trimmed);
-    if (ordered) {
-      openList("ol");
-      html += `<li>${escapeContextHtml(ordered[1])}</li>`;
-      return;
-    }
-
-    closeList();
-    html += `<p>${escapeContextHtml(trimmed)}</p>`;
-  });
-
-  closeList();
-  return html || "<p><br></p>";
 }
 
 export function contextBodyToHtml(value) {
@@ -234,7 +179,7 @@ export async function refreshContextStateAfterSave(onContextChange) {
   }
 }
 
-export async function requestContextSaveJson(path, payload) {
+export async function requestContextSaveJson(path, payload, headers = {}) {
   const controller = typeof AbortController === "function" ? new AbortController() : null;
   let timeoutId = 0;
   try {
@@ -243,7 +188,7 @@ export async function requestContextSaveJson(path, payload) {
     }
     return await requestJson(path, {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers: { "content-type": "application/json", ...headers },
       body: JSON.stringify(payload),
       signal: controller?.signal,
     });
